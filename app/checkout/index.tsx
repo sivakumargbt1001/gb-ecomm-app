@@ -512,7 +512,7 @@ function AddressStep({
               <Text className="text-sm text-neutral-600">{formatPhone(address.phone)}</Text>
               {isValidPhone(address.phone) ? null : (
                 <Text className="text-xs text-red-600">
-                  This phone number isn't valid. Edit the address to fix it.
+                  This phone number isn&apos;t valid. Edit the address to fix it.
                 </Text>
               )}
             </Pressable>
