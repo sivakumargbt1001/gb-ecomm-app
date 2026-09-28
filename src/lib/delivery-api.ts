@@ -76,6 +76,16 @@ export async function pincodeFromCoordinates(
 // pincode it does not know is still a perfectly good pincode, so this never
 // throws and the caller falls back to showing the number.
 export async function describePincode(pincode: string): Promise<string | null> {
+  const office = await lookupPincode(pincode);
+  return office ? joinPlace([office.name ?? undefined, office.district ?? undefined, office.state ?? undefined]) : null;
+}
+
+export type PincodeOffice = { name: string | null; district: string | null; state: string | null };
+
+// The post office a pincode belongs to, from the same directory. An address
+// form fills its state (and an empty city) from this; null when India Post
+// does not know the pincode or cannot be reached, and the form is left alone.
+export async function lookupPincode(pincode: string): Promise<PincodeOffice | null> {
   try {
     const res = await fetch(
       `https://api.postalpincode.in/pincode/${encodeURIComponent(pincode)}`,
@@ -88,7 +98,11 @@ export async function describePincode(pincode: string): Promise<string | null> {
     }[];
     const office = body[0]?.PostOffice?.[0];
     if (body[0]?.Status !== "Success" || !office) return null;
-    return joinPlace([office.Name, office.District, office.State]);
+    return {
+      name: office.Name ?? null,
+      district: office.District ?? null,
+      state: office.State ?? null,
+    };
   } catch {
     return null;
   }

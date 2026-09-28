@@ -20,11 +20,14 @@ import {
   type CartContactInput,
   type CheckoutResult,
   type CouponPreview,
+  canonicalStateName,
   formatPhone,
+  isValidPhone,
+  type Address,
 } from "@geekbase-labs/shared-types";
 import type { z } from "zod";
 import { useTrackEvent } from "../../src/lib/use-track-event";
-import { useCart } from "../../src/lib/use-cart";
+import { STALE_CART_MESSAGE, isStaleCartError, useCart } from "../../src/lib/use-cart";
 import { checkout, setCartContact } from "../../src/lib/cart-api";
 import { formatPaise } from "../../src/lib/catalog-api";
 import { useCartUiStore } from "../../src/lib/cart-store";
@@ -35,8 +38,12 @@ import { useLoyaltyBalance } from "../../src/lib/use-loyalty";
 import { CouponField } from "../../src/components/checkout/coupon-field";
 import { LoyaltyField } from "../../src/components/checkout/loyalty-field";
 import { PhoneField } from "../../src/components/ui/phone-field";
+import { StatePicker } from "../../src/components/ui/state-picker";
+import { usePincodeAutofill } from "../../src/lib/use-pincode-autofill";
 import { useAuthStore } from "../../src/lib/auth-store";
 import { useAddresses, useAddressMutations } from "../../src/lib/use-addresses";
+import { payWithRazorpay } from "../../src/lib/payment";
+import { useSiteTheme } from "../../src/lib/site-theme-context";
 
 type CheckoutAddressForm = z.input<typeof CheckoutAddressSchema>;
 
@@ -44,6 +51,7 @@ type Step = "contact" | "address" | "review";
 
 export default function CheckoutScreen() {
   const { cart, isLoading, refetch } = useCart();
+  const { siteName } = useSiteTheme();
   const [step, setStep] = useState<Step>("contact");
   const [savedContact, setSavedContact] = useState<CartContactInput | null>(
     null,
@@ -165,8 +173,18 @@ export default function CheckoutScreen() {
                 });
 
                 await refetch();
-                handlePayment(result);
+                const outcome = await payWithRazorpay(result.razorpay, {
+                  siteName,
+                  email: savedContact!.contactEmail,
+                  phone: savedContact!.contactPhone,
+                });
+                showConfirmation(result, outcome.paid);
               } catch (err) {
+                if (isStaleCartError(err)) {
+                  await refetch();
+                  Alert.alert("Your bag changed", STALE_CART_MESSAGE);
+                  return;
+                }
                 Alert.alert(
                   "Checkout failed",
                   err instanceof Error ? err.message : "Please try again.",
@@ -182,13 +200,16 @@ export default function CheckoutScreen() {
   );
 }
 
-function handlePayment(result: CheckoutResult) {
+// The order exists whether or not payment went through; an unpaid one can be
+// paid later from the confirmation screen or the orders tab.
+function showConfirmation(result: CheckoutResult, paid: boolean) {
   router.replace({
     pathname: "/checkout/confirmation",
     params: {
       orderId: result.order.id,
       total: String(result.order.totalInPaise),
       razorpayOrderId: result.razorpay.orderId,
+      paid: paid ? "1" : "0",
     },
   });
 }
@@ -303,6 +324,20 @@ function ContactStep({
   );
 }
 
+// A saved address as the checkout form holds it.
+function toAddressForm(address: Address): CheckoutAddressForm {
+  return {
+    fullName: address.fullName,
+    phone: address.phone,
+    line1: address.line1,
+    line2: address.line2 ?? "",
+    city: address.city,
+    state: canonicalStateName(address.state),
+    postalCode: address.postalCode,
+    country: address.country,
+  };
+}
+
 function AddressStep({
   initial,
   initialId,
@@ -316,9 +351,13 @@ function AddressStep({
 }) {
   const user = useAuthStore((state) => state.user);
   const { addresses } = useAddresses();
-  const { create } = useAddressMutations();
+  const { create, update } = useAddressMutations();
   // Whether the shopper stepped past their saved addresses to type a new one.
   const [typingNew, setTypingNew] = useState(false);
+  // The saved address open in the form, when the shopper is correcting one
+  // rather than typing a new one.
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [saveToBook, setSaveToBook] = useState(true);
   const [selectedId, setSelectedId] = useState<string | null>(initialId);
   const form = useForm<CheckoutAddressForm>({
@@ -334,6 +373,7 @@ function AddressStep({
       country: initial?.country ?? "IN",
     },
   });
+  usePincodeAutofill(form);
 
   const fields: {
     name: keyof CheckoutAddressForm;
@@ -359,9 +399,58 @@ function AddressStep({
     { name: "postalCode", label: "Postal Code", placeholder: "400001" },
   ];
 
+  const editSaved = (address: Address) => {
+    // Country is always India; an old entry saved with anything else is
+    // corrected on save rather than failing on a field the shopper can't see.
+    form.reset({ ...toAddressForm(address), country: "IN" });
+    setEditingId(address.id);
+    setSaveError(null);
+    setTypingNew(true);
+    // A number saved before the stricter check shows its problem straight away.
+    if (!isValidPhone(address.phone)) void form.trigger("phone");
+  };
+
+  const typeNew = () => {
+    form.reset({
+      fullName: "",
+      phone: "",
+      line1: "",
+      line2: "",
+      city: "",
+      state: "",
+      postalCode: "",
+      country: "IN",
+    });
+    setEditingId(null);
+    setSaveError(null);
+    setTypingNew(true);
+  };
+
+  const backToSaved = () => {
+    setEditingId(null);
+    setTypingNew(false);
+  };
+
+  // A corrected saved address is written back to the book first, so the
+  // order, which references it by id, ships to what the shopper just saw.
   // A signed-in shopper's new address goes into their book too, unless they
   // said not to; a failure there does not hold up the order.
   const submitNew = form.handleSubmit(async (data) => {
+    if (editingId) {
+      try {
+        await update.mutateAsync({
+          id: editingId,
+          input: { ...data, country: data.country ?? "IN" },
+        });
+      } catch {
+        setSaveError("We couldn't save this address. Please try again.");
+        return;
+      }
+      setEditingId(null);
+      setTypingNew(false);
+      onNext(data, editingId);
+      return;
+    }
     let savedId: string | null = null;
     if (user && saveToBook) {
       try {
@@ -398,12 +487,22 @@ function AddressStep({
               }`}
             >
               <View className="flex-row items-center gap-2">
-                <Text className="font-medium text-neutral-900">{address.fullName}</Text>
+                <Text className="flex-shrink font-medium text-neutral-900">{address.fullName}</Text>
                 {address.isDefault ? (
                   <Text className="rounded-md bg-neutral-100 px-2 py-0.5 text-xs text-neutral-700">
                     Default
                   </Text>
                 ) : null}
+                <Pressable
+                  testID="edit-saved-address"
+                  accessibilityRole="button"
+                  accessibilityLabel={`Edit address for ${address.fullName}`}
+                  onPress={() => editSaved(address)}
+                  hitSlop={8}
+                  className="ml-auto"
+                >
+                  <Text className="text-sm font-medium text-neutral-800 underline">Edit</Text>
+                </Pressable>
               </View>
               <Text className="text-sm text-neutral-600">
                 {address.line1}
@@ -411,10 +510,15 @@ function AddressStep({
                 {address.postalCode}
               </Text>
               <Text className="text-sm text-neutral-600">{formatPhone(address.phone)}</Text>
+              {isValidPhone(address.phone) ? null : (
+                <Text className="text-xs text-red-600">
+                  This phone number isn't valid. Edit the address to fix it.
+                </Text>
+              )}
             </Pressable>
           );
         })}
-        <Pressable testID="add-new-address" onPress={() => setTypingNew(true)} hitSlop={8}>
+        <Pressable testID="add-new-address" onPress={typeNew} hitSlop={8}>
           <Text className="text-sm font-medium text-neutral-800 underline">
             + Deliver to a different address
           </Text>
@@ -427,20 +531,12 @@ function AddressStep({
             <Text className="text-base font-semibold text-neutral-700">Back</Text>
           </Pressable>
           <Pressable
+            // The courier can't deliver without a working number, so a bad
+            // one opens the address to be fixed instead.
             onPress={() =>
-              onNext(
-                {
-                  fullName: chosen.fullName,
-                  phone: chosen.phone,
-                  line1: chosen.line1,
-                  line2: chosen.line2 ?? "",
-                  city: chosen.city,
-                  state: chosen.state,
-                  postalCode: chosen.postalCode,
-                  country: chosen.country,
-                },
-                chosen.id,
-              )
+              isValidPhone(chosen.phone)
+                ? onNext(toAddressForm(chosen), chosen.id)
+                : editSaved(chosen)
             }
             className="flex-1 items-center rounded-lg bg-black py-4"
             testID="use-saved-address"
@@ -459,10 +555,10 @@ function AddressStep({
     >
       <View className="flex-row items-center justify-between">
         <Text className="text-xl font-semibold text-neutral-900">
-          Shipping Address
+          {editingId ? "Edit Address" : "Shipping Address"}
         </Text>
         {addresses.length > 0 ? (
-          <Pressable testID="choose-saved-address" onPress={() => setTypingNew(false)} hitSlop={8}>
+          <Pressable testID="choose-saved-address" onPress={backToSaved} hitSlop={8}>
             <Text className="text-sm font-medium text-neutral-800 underline">Saved addresses</Text>
           </Pressable>
         ) : null}
@@ -477,6 +573,13 @@ function AddressStep({
             render={({ field: { onChange, onBlur, value } }) =>
               name === "phone" ? (
                 <PhoneField
+                  value={value ?? ""}
+                  onChange={onChange}
+                  onBlur={onBlur}
+                  testID={`address-${name}`}
+                />
+              ) : name === "state" ? (
+                <StatePicker
                   value={value ?? ""}
                   onChange={onChange}
                   onBlur={onBlur}
@@ -504,7 +607,7 @@ function AddressStep({
         </View>
       ))}
 
-      {user ? (
+      {user && !editingId ? (
         <View className="flex-row items-center justify-between">
           <Text className="text-sm text-neutral-800">Save this address to my account</Text>
           <Switch value={saveToBook} onValueChange={setSaveToBook} testID="save-address" />
@@ -520,15 +623,24 @@ function AddressStep({
         </Pressable>
         <Pressable
           onPress={submitNew}
-          disabled={create.isPending}
+          disabled={create.isPending || update.isPending}
           className="flex-1 items-center rounded-lg bg-black py-4"
           testID="address-next"
         >
           <Text className="text-base font-semibold text-white">
-            {create.isPending ? "Saving..." : "Review Order"}
+            {create.isPending || update.isPending
+              ? "Saving..."
+              : editingId
+                ? "Save and Continue"
+                : "Review Order"}
           </Text>
         </Pressable>
       </View>
+      {saveError ? (
+        <Text className="text-sm text-red-600" accessibilityRole="alert">
+          {saveError}
+        </Text>
+      ) : null}
     </ScrollView>
   );
 }
@@ -664,6 +776,7 @@ function ReviewStep({
             {formatPaise(payableInPaise)}
           </Text>
         </View>
+        <Text className="text-right text-xs text-neutral-500">Inclusive of all taxes</Text>
       </View>
 
       <CouponField

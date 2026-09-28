@@ -5,11 +5,13 @@ import { formatPaise } from "../../src/lib/catalog-api";
 import { useTrackEvent } from "../../src/lib/use-track-event";
 
 export default function OrderConfirmationScreen() {
-  const { orderId, total, razorpayOrderId } = useLocalSearchParams<{
+  const { orderId, total, razorpayOrderId, paid } = useLocalSearchParams<{
     orderId: string;
     total: string;
     razorpayOrderId: string;
+    paid?: string;
   }>();
+  const isPaid = paid === "1";
 
   const totalInPaise = Number(total);
   useTrackEvent(
@@ -40,7 +42,9 @@ export default function OrderConfirmationScreen() {
               Thank you!
             </Text>
             <Text className="text-center text-sm text-neutral-500">
-              Your order has been placed successfully.
+              {isPaid
+                ? "Your order has been placed successfully."
+                : "Your order is placed, but we haven't received payment yet."}
             </Text>
           </View>
 
@@ -69,11 +73,23 @@ export default function OrderConfirmationScreen() {
             ) : null}
             <View className="flex-row justify-between">
               <Text className="text-sm text-neutral-500">Status</Text>
-              <Text className="text-sm font-medium text-amber-600">
-                Payment Pending
+              <Text
+                className={`text-sm font-medium ${isPaid ? "text-green-700" : "text-amber-600"}`}
+              >
+                {isPaid ? "Payment Received" : "Payment Pending"}
               </Text>
             </View>
           </View>
+
+          {!isPaid && orderId ? (
+            <Pressable
+              onPress={() => router.replace(`/order/${orderId}`)}
+              className="w-full items-center rounded-lg border border-black py-3"
+              testID="complete-payment-later"
+            >
+              <Text className="font-semibold text-neutral-900">Complete payment</Text>
+            </Pressable>
+          ) : null}
 
           <Pressable
             onPress={() => router.replace("/(tabs)")}

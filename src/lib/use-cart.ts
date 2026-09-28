@@ -1,5 +1,7 @@
 import type { AddCartItemInput, Cart } from "@geekbase-labs/shared-types";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
+import { AppState } from "react-native";
 
 import {
   addCartItem,
@@ -9,6 +11,18 @@ import {
 } from "./cart-api";
 
 const CART_KEY = ["cart"] as const;
+
+// The server refuses a bag this screen no longer matches: it was checked out
+// or changed in another tab, or on another device signed in to the account.
+export function isStaleCartError(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    /Cart is empty|Cart item not found/i.test(error.message)
+  );
+}
+
+export const STALE_CART_MESSAGE =
+  "Your bag changed since this page loaded, perhaps in another tab or on another device. We've refreshed it, so please check it before paying.";
 
 export function useCart() {
   const queryClient = useQueryClient();
@@ -21,21 +35,36 @@ export function useCart() {
   const setCartData = (cart: Cart) => {
     queryClient.setQueryData(CART_KEY, cart);
   };
+  const refresh = () => queryClient.invalidateQueries({ queryKey: CART_KEY });
 
+  // The same account can shop on the website meanwhile, so the bag is re-read
+  // whenever the app comes back to the foreground.
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") void queryClient.invalidateQueries({ queryKey: CART_KEY });
+    });
+    return () => subscription.remove();
+  }, [queryClient]);
+
+  // A refused change usually means this copy of the bag is out of date, so
+  // any failure re-reads it rather than leaving a line the server has dropped.
   const add = useMutation({
     mutationFn: (input: AddCartItemInput) => addCartItem(input),
     onSuccess: setCartData,
+    onError: refresh,
   });
 
   const update = useMutation({
     mutationFn: ({ itemId, quantity }: { itemId: string; quantity: number }) =>
       updateCartItem(itemId, quantity),
     onSuccess: setCartData,
+    onError: refresh,
   });
 
   const remove = useMutation({
     mutationFn: (itemId: string) => removeCartItem(itemId),
     onSuccess: setCartData,
+    onError: refresh,
   });
 
   const cart = cartQuery.data ?? null;

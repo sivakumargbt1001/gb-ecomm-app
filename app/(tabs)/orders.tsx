@@ -6,7 +6,7 @@ import {
   View,
 } from "react-native";
 import { Link, router } from "expo-router";
-import type { Order } from "@geekbase-labs/shared-types";
+import { awaitsPayment, type Order } from "@geekbase-labs/shared-types";
 
 import { formatPaise } from "../../src/lib/catalog-api";
 import { useAuthStore } from "../../src/lib/auth-store";
@@ -17,6 +17,7 @@ import {
 } from "../../src/lib/order-status";
 import { useBuyAgain, useOrders } from "../../src/lib/use-orders";
 import { PointsSummary } from "../../src/components/loyalty/points-summary";
+import { CompletePaymentButton } from "../../src/components/orders/complete-payment-button";
 
 function OrderRow({ order }: { order: Order }) {
   const buyAgain = useBuyAgain();
@@ -44,6 +45,12 @@ function OrderRow({ order }: { order: Order }) {
           {orderStatusLabel(order.status)}
         </Text>
       </Pressable>
+
+      {awaitsPayment(order) ? (
+        <View className="mt-3">
+          <CompletePaymentButton order={order} />
+        </View>
+      ) : null}
 
       <View className="mt-3 flex-row items-center gap-3">
         <Pressable

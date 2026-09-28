@@ -1,5 +1,5 @@
 import { apiFetch } from "../api-client";
-import { getOrder, listOrders, reorder } from "../order-api";
+import { getOrder, listOrders, payOrder, reorder } from "../order-api";
 
 jest.mock("../api-client");
 
@@ -66,6 +66,18 @@ describe("order-api", () => {
       { method: "POST" },
     );
     expect(cart).toEqual(MOCK_CART);
+  });
+
+  it("payOrder POSTs for the order's Razorpay handle", async () => {
+    const handle = {
+      razorpay: { orderId: "order_rzp_1", amountInPaise: 90000, currency: "INR", keyId: "rzp_test" },
+    };
+    mockApiFetch.mockResolvedValue(handle);
+
+    const result = await payOrder(ORDER_ID);
+
+    expect(mockApiFetch).toHaveBeenCalledWith(`/api/orders/${ORDER_ID}/pay`, { method: "POST" });
+    expect(result).toEqual(handle);
   });
 
   it("propagates API failures instead of swallowing them", async () => {

@@ -49,7 +49,7 @@ export function VariantPicker({
           </Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2">
             {colors.map((c) => {
-              const summary = colorSummary(variants, c);
+              const summary = colorSummary(variants, c, size);
               if (!summary) return null;
               const thumb = imagesForColor(images, c)[0];
               const active = sameOption(c, color);

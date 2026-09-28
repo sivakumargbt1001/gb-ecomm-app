@@ -1,4 +1,4 @@
-import type { Cart, Order } from "@geekbase-labs/shared-types";
+import type { Cart, Order, OrderPayment } from "@geekbase-labs/shared-types";
 
 import { apiFetch } from "./api-client";
 
@@ -12,6 +12,13 @@ export async function getOrder(id: string): Promise<Order> {
     `/api/orders/${encodeURIComponent(id)}`,
   );
   return data.order;
+}
+
+// The Razorpay order to pay an order the shopper didn't finish paying for.
+export async function payOrder(id: string): Promise<OrderPayment> {
+  return apiFetch<OrderPayment>(`/api/orders/${encodeURIComponent(id)}/pay`, {
+    method: "POST",
+  });
 }
 
 // Rebuilds a cart from a past order's line items, custom option values

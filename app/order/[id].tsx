@@ -8,8 +8,10 @@ import {
 } from "react-native";
 import { Stack, router, useLocalSearchParams } from "expo-router";
 import type { OrderLineItem } from "@geekbase-labs/shared-types";
-import { formatPhone } from "@geekbase-labs/shared-types";
+import { awaitsPayment, formatPhone, includedGstInPaise } from "@geekbase-labs/shared-types";
 
+import { CompletePaymentButton } from "../../src/components/orders/complete-payment-button";
+import { OrderInvoices } from "../../src/components/orders/order-invoices";
 import { OrderItemReview } from "../../src/components/orders/order-item-review";
 import { ShipmentTimelines } from "../../src/components/orders/shipment-timelines";
 import { formatPaise } from "../../src/lib/catalog-api";
@@ -121,6 +123,7 @@ export default function OrderDetailScreen() {
   }
 
   const address = order.shippingAddress;
+  const gst = includedGstInPaise(order);
 
   return (
     <ScrollView className="flex-1 bg-white" testID="order-detail">
@@ -137,6 +140,23 @@ export default function OrderDetailScreen() {
         </Text>
       </View>
 
+      {awaitsPayment(order) ? (
+        <View
+          className="mx-4 mb-4 gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4"
+          testID="payment-pending"
+        >
+          <View className="gap-1">
+            <Text className="font-semibold text-amber-950">Payment pending</Text>
+            <Text className="text-sm text-amber-900">
+              {order.paymentStatus === "failed"
+                ? "Your last payment didn't go through. Pay now to confirm this order."
+                : "We haven't received payment for this order yet. Pay now to confirm it."}
+            </Text>
+          </View>
+          <CompletePaymentButton order={order} />
+        </View>
+      ) : null}
+
       <View className="border-t border-neutral-100 px-4 py-4" testID="order-timeline">
         {orderTimeline(order.status).map((step) => (
           <TimelineRow key={step.status} step={step} />
@@ -144,6 +164,8 @@ export default function OrderDetailScreen() {
       </View>
 
       <ShipmentTimelines shipments={shipments} />
+
+      <OrderInvoices orderId={order.id} />
 
       {/* Orders shipped before Delhivery carry a hand-typed courier and link;
           new ones name Delhivery with no link, and track above instead. */}
@@ -203,6 +225,11 @@ export default function OrderDetailScreen() {
             {formatPaise(order.totalInPaise)}
           </Text>
         </View>
+        {/* Prices already include GST: this names the tax inside the total,
+            the same figure the invoices break down. */}
+        <Text className="pt-1 text-right text-xs text-neutral-500" testID="order-gst">
+          {gst === null ? "Inclusive of all taxes" : `Includes ${formatPaise(gst)} GST`}
+        </Text>
       </View>
 
       <View className="border-t border-neutral-100 px-4 py-4">

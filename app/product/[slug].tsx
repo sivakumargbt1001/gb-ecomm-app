@@ -259,6 +259,9 @@ export default function ProductDetailScreen() {
                 </Text>
               </Text>
             ) : null}
+            <Text testID="price-tax-note" className="text-xs text-neutral-500">
+              Inclusive of all taxes
+            </Text>
             {selectedVariant ? (
               <Text
                 testID="stock-status"

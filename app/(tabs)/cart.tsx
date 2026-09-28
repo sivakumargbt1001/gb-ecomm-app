@@ -280,6 +280,7 @@ export default function CartScreen() {
               {formatPaise(totalInPaise)}
             </Text>
           </View>
+          <Text className="text-right text-xs text-neutral-500">Inclusive of all taxes</Text>
           <Text className="pt-1 text-xs text-neutral-500">
             Have a coupon? Apply it at checkout.
           </Text>

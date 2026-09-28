@@ -2,7 +2,13 @@ import { Pressable, ScrollView, Switch, Text, TextInput, View } from "react-nati
 import { Stack, router, useLocalSearchParams } from "expo-router";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CreateAddressSchema, type CreateAddressInput } from "@geekbase-labs/shared-types";
+import {
+  CreateAddressSchema,
+  canonicalStateName,
+  type CreateAddressInput,
+} from "@geekbase-labs/shared-types";
+import { StatePicker } from "../../src/components/ui/state-picker";
+import { usePincodeAutofill } from "../../src/lib/use-pincode-autofill";
 import type { z } from "zod";
 
 import {
@@ -64,7 +70,7 @@ function AddressForm({ addressId }: { addressId?: string }) {
         line1: existing?.line1 ?? "",
         line2: existing?.line2 ?? "",
         city: existing?.city ?? "",
-        state: existing?.state ?? "",
+        state: canonicalStateName(existing?.state),
         postalCode: existing?.postalCode ?? "",
         country: existing?.country ?? "IN",
         isDefault: existing?.isDefault ?? addresses.length === 0,
@@ -99,6 +105,7 @@ function AddressFields({
     resolver: zodResolver(CreateAddressSchema),
     defaultValues: initial,
   });
+  usePincodeAutofill(form);
 
   return (
     <ScrollView className="flex-1 bg-white" contentContainerStyle={{ padding: 20, gap: 16 }}>
@@ -114,6 +121,14 @@ function AddressFields({
                   value={value ?? ""}
                   onChange={onChange}
                   onBlur={onBlur}
+                  testID={`address-${name}`}
+                />
+              ) : name === "state" ? (
+                <StatePicker
+                  value={value ?? ""}
+                  onChange={onChange}
+                  onBlur={onBlur}
+                  className={inputClass}
                   testID={`address-${name}`}
                 />
               ) : (

@@ -1,7 +1,9 @@
-import type { Cart } from "@geekbase-labs/shared-types";
+import type { Cart, Order } from "@geekbase-labs/shared-types";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { getOrder, listOrders, reorder } from "./order-api";
+import { getOrder, listOrders, payOrder, reorder } from "./order-api";
+import { payWithRazorpay } from "./payment";
+import { useSiteTheme } from "./site-theme-context";
 import { listOrderShipments } from "./shipping-api";
 
 export const ORDERS_KEY = ["orders"] as const;
@@ -48,6 +50,25 @@ export function useOrder(id: string, enabled: boolean) {
     isLoading: query.isLoading,
     error: query.error,
   };
+}
+
+// Pays an order still waiting for payment. Either way the orders are
+// refetched, so a capture the webhook has already recorded shows at once.
+export function usePayOrder() {
+  const queryClient = useQueryClient();
+  const { siteName } = useSiteTheme();
+
+  return useMutation({
+    mutationFn: async (order: Order) => {
+      const { razorpay } = await payOrder(order.id);
+      return payWithRazorpay(razorpay, {
+        siteName,
+        email: order.contactEmail,
+        phone: order.contactPhone,
+      });
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ORDERS_KEY }),
+  });
 }
 
 export function useBuyAgain() {
