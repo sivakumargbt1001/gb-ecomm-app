@@ -3,6 +3,7 @@ import type {
   ChangePasswordInput,
   ConfirmContactChangeInput,
   RequestContactChangeInput,
+  SavePhoneInput,
   UpdateProfileInput,
   User,
 } from "@geekbase-labs/shared-types";
@@ -31,6 +32,13 @@ export async function changePassword(
 
 export function requestContactChange(input: RequestContactChangeInput): Promise<void> {
   return apiFetch<void>("/api/account/contact/request", { method: "POST", body: input });
+}
+
+// Saves a mobile number without an OTP. It is stored unverified: a contact
+// number, not a way to sign in, until it is proven with a code.
+export async function savePhone(input: SavePhoneInput): Promise<User> {
+  const data = await apiFetch<{ user: User }>("/api/account/phone", { method: "PUT", body: input });
+  return data.user;
 }
 
 export async function confirmContactChange(input: ConfirmContactChangeInput): Promise<User> {
