@@ -19,6 +19,13 @@ function settings(overrides: Partial<SiteSettings> = {}): SiteSettings {
 }
 
 describe("themeFromSettings", () => {
+  it("carries the admin's accept-orders switch, open when a Worker doesn't send it", () => {
+    expect(DEFAULT_SITE_THEME.ordersEnabled).toBe(true);
+    expect(themeFromSettings(settings({ ordersEnabled: false })).ordersEnabled).toBe(false);
+    const { ordersEnabled: _missing, ...older } = settings();
+    expect(themeFromSettings(older as SiteSettings).ordersEnabled).toBe(true);
+  });
+
   it("falls back to the shared defaults before settings have loaded", () => {
     expect(themeFromSettings(undefined)).toEqual(DEFAULT_SITE_THEME);
     expect(DEFAULT_SITE_THEME.siteName).toBe(DEFAULT_SITE_SETTINGS.siteName);

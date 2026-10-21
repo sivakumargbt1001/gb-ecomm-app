@@ -11,6 +11,7 @@ import type { OrderLineItem } from "@geekbase-labs/shared-types";
 import { awaitsPayment, formatPhone, includedGstInPaise } from "@geekbase-labs/shared-types";
 
 import { CompletePaymentButton } from "../../src/components/orders/complete-payment-button";
+import { useOrdersOpen } from "../../src/lib/site-theme-context";
 import { OrderInvoices } from "../../src/components/orders/order-invoices";
 import { OrderItemReview } from "../../src/components/orders/order-item-review";
 import { ShipmentTimelines } from "../../src/components/orders/shipment-timelines";
@@ -84,6 +85,7 @@ export default function OrderDetailScreen() {
   const { order, isLoading, error } = useOrder(id, Boolean(user) && Boolean(id));
   const { shipments } = useOrderShipments(id, Boolean(user) && Boolean(id));
   const buyAgain = useBuyAgain();
+  const ordersOpen = useOrdersOpen();
 
   if (!user) {
     return (
@@ -249,20 +251,22 @@ export default function OrderDetailScreen() {
       </View>
 
       <View className="px-4 pb-10 pt-2">
-        <Pressable
-          onPress={() =>
-            buyAgain.mutate(order.id, {
-              onSuccess: () => router.push("/(tabs)/cart"),
-            })
-          }
-          disabled={buyAgain.isPending}
-          className="items-center rounded-lg bg-black py-4"
-          testID="buy-again"
-        >
-          <Text className="text-base font-semibold text-white">
-            {buyAgain.isPending ? "Adding..." : "Buy again"}
-          </Text>
-        </Pressable>
+        {ordersOpen ? (
+          <Pressable
+            onPress={() =>
+              buyAgain.mutate(order.id, {
+                onSuccess: () => router.push("/(tabs)/cart"),
+              })
+            }
+            disabled={buyAgain.isPending}
+            className="items-center rounded-lg bg-black py-4"
+            testID="buy-again"
+          >
+            <Text className="text-base font-semibold text-white">
+              {buyAgain.isPending ? "Adding..." : "Buy again"}
+            </Text>
+          </Pressable>
+        ) : null}
         {buyAgain.isError ? (
           <Text className="mt-2 text-xs text-red-600">
             {buyAgain.error.message}

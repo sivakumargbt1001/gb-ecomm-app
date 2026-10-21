@@ -1,7 +1,9 @@
 import { Pressable, Text, View } from "react-native";
 import type { Order } from "@geekbase-labs/shared-types";
 
+import { useOrdersOpen } from "../../lib/site-theme-context";
 import { usePayOrder } from "../../lib/use-orders";
+import { OrdersPausedNote } from "../cart/orders-paused-note";
 
 // Reopens Razorpay for an order whose payment was abandoned or failed. The
 // order and its price are already fixed, so this pays exactly what was placed.
@@ -15,6 +17,9 @@ export function CompletePaymentButton({ order }: { order: Order }) {
       : outcome?.paid
         ? "Payment received. Your order will update in a moment."
         : null;
+  const ordersOpen = useOrdersOpen();
+
+  if (!ordersOpen) return <OrdersPausedNote className="text-xs" />;
 
   return (
     <View className="gap-1">

@@ -18,9 +18,11 @@ import {
 import { useBuyAgain, useOrders } from "../../src/lib/use-orders";
 import { PointsSummary } from "../../src/components/loyalty/points-summary";
 import { CompletePaymentButton } from "../../src/components/orders/complete-payment-button";
+import { useOrdersOpen } from "../../src/lib/site-theme-context";
 
 function OrderRow({ order }: { order: Order }) {
   const buyAgain = useBuyAgain();
+  const ordersOpen = useOrdersOpen();
   const count = orderItemCount(order);
 
   return (
@@ -53,20 +55,22 @@ function OrderRow({ order }: { order: Order }) {
       ) : null}
 
       <View className="mt-3 flex-row items-center gap-3">
-        <Pressable
-          onPress={() =>
-            buyAgain.mutate(order.id, {
-              onSuccess: () => router.push("/(tabs)/cart"),
-            })
-          }
-          disabled={buyAgain.isPending}
-          className="rounded-lg border border-neutral-300 px-4 py-2"
-          testID="buy-again"
-        >
-          <Text className="text-sm font-medium text-neutral-800">
-            {buyAgain.isPending ? "Adding..." : "Buy again"}
-          </Text>
-        </Pressable>
+        {ordersOpen ? (
+          <Pressable
+            onPress={() =>
+              buyAgain.mutate(order.id, {
+                onSuccess: () => router.push("/(tabs)/cart"),
+              })
+            }
+            disabled={buyAgain.isPending}
+            className="rounded-lg border border-neutral-300 px-4 py-2"
+            testID="buy-again"
+          >
+            <Text className="text-sm font-medium text-neutral-800">
+              {buyAgain.isPending ? "Adding..." : "Buy again"}
+            </Text>
+          </Pressable>
+        ) : null}
         <Pressable
           onPress={() => router.push(`/order/${order.id}`)}
           className="rounded-lg bg-black px-4 py-2"

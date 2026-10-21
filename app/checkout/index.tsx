@@ -43,7 +43,8 @@ import { usePincodeAutofill } from "../../src/lib/use-pincode-autofill";
 import { useAuthStore } from "../../src/lib/auth-store";
 import { useAddresses, useAddressMutations } from "../../src/lib/use-addresses";
 import { payWithRazorpay } from "../../src/lib/payment";
-import { useSiteTheme } from "../../src/lib/site-theme-context";
+import { useOrdersOpen, useSiteTheme } from "../../src/lib/site-theme-context";
+import { OrdersPausedNote } from "../../src/components/cart/orders-paused-note";
 
 type CheckoutAddressForm = z.input<typeof CheckoutAddressSchema>;
 
@@ -52,6 +53,7 @@ type Step = "contact" | "address" | "review";
 export default function CheckoutScreen() {
   const { cart, isLoading, refetch } = useCart();
   const { siteName } = useSiteTheme();
+  const ordersOpen = useOrdersOpen();
   const [step, setStep] = useState<Step>("contact");
   const [savedContact, setSavedContact] = useState<CartContactInput | null>(
     null,
@@ -76,6 +78,25 @@ export default function CheckoutScreen() {
         <Stack.Screen options={{ title: "Checkout" }} />
         <View className="flex-1 items-center justify-center bg-white">
           <ActivityIndicator />
+        </View>
+      </>
+    );
+  }
+
+  // Reachable from a stale screen even with every button hidden, so the
+  // screen itself stands down while the admin has orders switched off.
+  if (!ordersOpen) {
+    return (
+      <>
+        <Stack.Screen options={{ title: "Checkout" }} />
+        <View className="flex-1 items-center justify-center bg-white px-6">
+          <OrdersPausedNote className="text-center" />
+          <Pressable
+            onPress={() => router.replace("/(tabs)")}
+            className="mt-6 rounded-lg bg-black px-8 py-3"
+          >
+            <Text className="font-semibold text-white">Continue browsing</Text>
+          </Pressable>
         </View>
       </>
     );

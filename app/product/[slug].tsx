@@ -29,6 +29,7 @@ import { Breadcrumbs } from "../../src/components/catalog/breadcrumbs";
 import { ProductRating } from "../../src/components/reviews/product-rating";
 import { ProductReviews } from "../../src/components/reviews/product-reviews";
 import { WishlistHeart } from "../../src/components/wishlist/wishlist-heart";
+import { OrdersPausedNote } from "../../src/components/cart/orders-paused-note";
 import {
   fetchCategories,
   fetchProduct,
@@ -40,7 +41,7 @@ import { trackEvent } from "../../src/lib/analytics";
 import { useTrackEvent } from "../../src/lib/use-track-event";
 import { useCart } from "../../src/lib/use-cart";
 import { useProductReviews } from "../../src/lib/use-reviews";
-import { useSiteTheme } from "../../src/lib/site-theme-context";
+import { useOrdersOpen, useSiteTheme } from "../../src/lib/site-theme-context";
 import { uploadOptionFile } from "../../src/lib/cart-api";
 
 export default function ProductDetailScreen() {
@@ -77,6 +78,7 @@ export default function ProductDetailScreen() {
 
   const { add } = useCart();
   const theme = useSiteTheme();
+  const ordersOpen = useOrdersOpen();
 
   // Above the loading and not-found early returns, so the hook order is stable;
   // `enabled` holds the event back until the product itself has loaded.
@@ -389,10 +391,11 @@ export default function ProductDetailScreen() {
           </View>
 
           {/* Add to Cart */}
+          {!ordersOpen ? <OrdersPausedNote className="text-center" /> : null}
           <Pressable
             onPress={handleAddToCart}
             disabled={
-              add.isPending || isSoldOut || variantSoldOut || uploading
+              !ordersOpen || add.isPending || isSoldOut || variantSoldOut || uploading
             }
             className="items-center rounded-lg py-4 disabled:opacity-50"
             style={{ backgroundColor: theme.colors.primary }}

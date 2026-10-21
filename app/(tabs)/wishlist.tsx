@@ -2,10 +2,12 @@ import { ActivityIndicator, FlatList, Image, Pressable, Text, View } from "react
 import { Link, router } from "expo-router";
 import type { WishlistItem } from "@geekbase-labs/shared-types";
 
+import { OrdersPausedNote } from "../../src/components/cart/orders-paused-note";
 import { EmptyStateSuggestions } from "../../src/components/catalog/empty-state-suggestions";
 import { WishlistHeart } from "../../src/components/wishlist/wishlist-heart";
 import { formatPaise } from "../../src/lib/catalog-api";
 import { useAuthStore } from "../../src/lib/auth-store";
+import { useOrdersOpen } from "../../src/lib/site-theme-context";
 import { useCart } from "../../src/lib/use-cart";
 import { useWishlist } from "../../src/lib/use-wishlist";
 
@@ -13,6 +15,7 @@ function WishlistRow({ item }: { item: WishlistItem }) {
   const { product } = item;
   const cover = product.images[0];
   const { add } = useCart();
+  const ordersOpen = useOrdersOpen();
   // A line saved from the bag remembers its size; a product hearted on its
   // own does not, so one with variants has a choice to make first and its
   // button leads to the product screen. A remembered size that has since
@@ -63,7 +66,7 @@ function WishlistRow({ item }: { item: WishlistItem }) {
       </View>
 
       <View className="mt-3 flex-row gap-2">
-        {needsChoice ? (
+        {!ordersOpen ? null : needsChoice ? (
           <Pressable
             onPress={() => router.push(`/product/${product.slug}`)}
             testID="wishlist-choose"
@@ -101,6 +104,7 @@ export default function WishlistScreen() {
   const user = useAuthStore((state) => state.user);
   const status = useAuthStore((state) => state.status);
   const { items, isLoading, error } = useWishlist(Boolean(user));
+  const ordersOpen = useOrdersOpen();
 
   if (status === "loading") {
     return (
@@ -156,6 +160,7 @@ export default function WishlistScreen() {
 
   return (
     <View className="flex-1 bg-white" testID="wishlist-screen">
+      {!ordersOpen ? <OrdersPausedNote className="px-4 pt-4" /> : null}
       <FlatList
         data={items}
         keyExtractor={(item) => item.id}

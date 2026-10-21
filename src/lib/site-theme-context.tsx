@@ -15,6 +15,10 @@ export function useSiteTheme(): SiteTheme {
   return useContext(SiteThemeContext);
 }
 
+export function useOrdersOpen(): boolean {
+  return useSiteTheme().ordersEnabled;
+}
+
 export function SiteThemeProvider({ children }: { children: ReactNode }) {
   const { data } = useQuery({
     queryKey: SITE_SETTINGS_QUERY_KEY,

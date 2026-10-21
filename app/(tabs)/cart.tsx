@@ -4,6 +4,7 @@ import { router } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import type { CartItem, WishlistItem } from "@geekbase-labs/shared-types";
 
+import { OrdersPausedNote } from "../../src/components/cart/orders-paused-note";
 import { EmptyStateSuggestions } from "../../src/components/catalog/empty-state-suggestions";
 import { ProductRecommendations } from "../../src/components/catalog/product-recommendations";
 import { useCart } from "../../src/lib/use-cart";
@@ -11,7 +12,7 @@ import { formatPaise } from "../../src/lib/catalog-api";
 import { deliveryDateLabel } from "../../src/lib/delivery-date";
 import { priceBag, useDeliveryFeeRule } from "../../src/lib/delivery-fee";
 import { useDeliveryStore } from "../../src/lib/delivery-store";
-import { useSiteTheme } from "../../src/lib/site-theme-context";
+import { useOrdersOpen, useSiteTheme } from "../../src/lib/site-theme-context";
 import { useAuthStore } from "../../src/lib/auth-store";
 import { WISHLIST_KEY } from "../../src/lib/use-wishlist";
 import { withSavedItem } from "../../src/lib/wishlist";
@@ -19,6 +20,7 @@ import { addWishlistItem } from "../../src/lib/wishlist-api";
 
 function CartItemRow({ item, deliveryBy }: { item: CartItem; deliveryBy: string | null }) {
   const { updateQuantity, remove } = useCart();
+  const ordersOpen = useOrdersOpen();
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
 
@@ -141,15 +143,19 @@ function CartItemRow({ item, deliveryBy }: { item: CartItem; deliveryBy: string 
           <Ionicons name="trash-outline" size={16} color="#404040" />
           <Text className="text-sm font-semibold text-neutral-800">Remove</Text>
         </Pressable>
-        <View className="w-px bg-neutral-100" />
-        <Pressable
-          onPress={() => router.push("/checkout")}
-          className="flex-1 flex-row items-center justify-center gap-2 py-3"
-          testID="item-buy-now"
-        >
-          <Ionicons name="flash-outline" size={16} color="#404040" />
-          <Text className="text-sm font-semibold text-neutral-800">Buy this now</Text>
-        </Pressable>
+        {ordersOpen ? (
+          <>
+            <View className="w-px bg-neutral-100" />
+            <Pressable
+              onPress={() => router.push("/checkout")}
+              className="flex-1 flex-row items-center justify-center gap-2 py-3"
+              testID="item-buy-now"
+            >
+              <Ionicons name="flash-outline" size={16} color="#404040" />
+              <Text className="text-sm font-semibold text-neutral-800">Buy this now</Text>
+            </Pressable>
+          </>
+        ) : null}
       </View>
     </View>
   );
@@ -161,6 +167,7 @@ function CartItemRow({ item, deliveryBy }: { item: CartItem; deliveryBy: string 
 export default function CartScreen() {
   const theme = useSiteTheme();
   const { cart, isLoading, count, updateQuantity } = useCart();
+  const ordersOpen = useOrdersOpen();
   const pincode = useDeliveryStore((s) => s.pincode);
   const place = useDeliveryStore((s) => s.place);
   const quote = useDeliveryStore((s) => s.quote);
@@ -310,14 +317,18 @@ export default function CartScreen() {
             {formatPaise(totalInPaise)}
           </Text>
         </View>
-        <Pressable
-          onPress={() => router.push("/checkout")}
-          className="items-center rounded-lg px-8 py-3.5"
-          style={{ backgroundColor: theme.colors.primary }}
-          testID="checkout-button"
-        >
-          <Text className="text-base font-semibold text-white">Place order</Text>
-        </Pressable>
+        {ordersOpen ? (
+          <Pressable
+            onPress={() => router.push("/checkout")}
+            className="items-center rounded-lg px-8 py-3.5"
+            style={{ backgroundColor: theme.colors.primary }}
+            testID="checkout-button"
+          >
+            <Text className="text-base font-semibold text-white">Place order</Text>
+          </Pressable>
+        ) : (
+          <OrdersPausedNote className="flex-1 text-right text-xs" />
+        )}
       </View>
     </View>
   );
