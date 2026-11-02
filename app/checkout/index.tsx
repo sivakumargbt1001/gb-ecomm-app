@@ -194,6 +194,12 @@ export default function CheckoutScreen() {
                 });
 
                 await refetch();
+                // A ₹0 order (coupon or points cover everything) is placed
+                // already paid.
+                if (!result.razorpay) {
+                  showConfirmation(result, true);
+                  return;
+                }
                 const outcome = await payWithRazorpay(result.razorpay, {
                   siteName,
                   email: savedContact!.contactEmail,
@@ -229,7 +235,7 @@ function showConfirmation(result: CheckoutResult, paid: boolean) {
     params: {
       orderId: result.order.id,
       total: String(result.order.totalInPaise),
-      razorpayOrderId: result.razorpay.orderId,
+      razorpayOrderId: result.razorpay?.orderId ?? "",
       paid: paid ? "1" : "0",
     },
   });
