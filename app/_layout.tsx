@@ -6,6 +6,7 @@ import { StatusBar } from "expo-status-bar";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 import { LaunchSplash } from "../src/components/launch-splash";
+import { RatePrompt } from "../src/components/rate-prompt";
 import { apiFetch, refreshSession, setAuthToken } from "../src/lib/api-client";
 import { installAppFont, useAppFonts } from "../src/lib/app-font";
 import { useAuthStore } from "../src/lib/auth-store";
@@ -85,6 +86,8 @@ export default function RootLayout() {
             fallback font and then re-laid out; the launch splash covers
             the wait. */}
         {fontsReady && <Stack screenOptions={{ headerShown: false }} />}
+        {/* "Enjoying Pimkart?" Google Play rating ask (Android only). */}
+        {fontsReady && <RatePrompt />}
         <StatusBar style="auto" />
         <LaunchSplash />
       </SiteThemeProvider>

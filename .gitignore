@@ -48,3 +48,7 @@ yarn-error.*
 
 # Local Expo env; EXPO_PUBLIC_* values are set per build, not committed.
 .env
+
+# Firebase config for FCM (per environment, never committed)
+google-services.json
+GoogleService-Info.plist
