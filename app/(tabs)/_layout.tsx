@@ -51,21 +51,24 @@ export default function TabsLayout() {
           tabBarActiveTintColor: theme.colors.accent,
         }}
       >
+        {/* Tab ids for Maestro: "Home" as text also matches Android's own
+            navigation-bar Home button. */}
         <Tabs.Screen
           name="index"
-          options={{ title: "Home", tabBarIcon: tabIcon("home", "home-outline") }}
+          options={{ title: "Home", tabBarButtonTestID: "tab-home", tabBarIcon: tabIcon("home", "home-outline") }}
         />
-        <Tabs.Screen name="wishlist" options={{ title: "Wishlist", tabBarIcon: tabIcon("heart", "heart-outline") }} />
+        <Tabs.Screen name="wishlist" options={{ title: "Wishlist", tabBarButtonTestID: "tab-wishlist", tabBarIcon: tabIcon("heart", "heart-outline") }} />
         <Tabs.Screen
           name="cart"
           options={{
             title: "Cart",
+            tabBarButtonTestID: "tab-cart",
             tabBarIcon: CartTabIcon,
             tabBarBadge: count > 0 ? count : undefined,
           }}
         />
-        <Tabs.Screen name="orders" options={{ title: "Orders", tabBarIcon: tabIcon("receipt", "receipt-outline") }} />
-        <Tabs.Screen name="account" options={{ title: "Account", tabBarIcon: tabIcon("person", "person-outline") }} />
+        <Tabs.Screen name="orders" options={{ title: "Orders", tabBarButtonTestID: "tab-orders", tabBarIcon: tabIcon("receipt", "receipt-outline") }} />
+        <Tabs.Screen name="account" options={{ title: "Account", tabBarButtonTestID: "tab-account", tabBarIcon: tabIcon("person", "person-outline") }} />
       </Tabs>
     </>
   );

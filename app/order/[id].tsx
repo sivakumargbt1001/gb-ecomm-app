@@ -8,7 +8,12 @@ import {
 } from "react-native";
 import { Stack, router, useLocalSearchParams } from "expo-router";
 import type { OrderLineItem } from "@geekbase-labs/shared-types";
-import { awaitsPayment, formatPhone, includedGstInPaise } from "@geekbase-labs/shared-types";
+import {
+  awaitsPayment,
+  formatPhone,
+  includedGstInPaise,
+  refundNotice,
+} from "@geekbase-labs/shared-types";
 
 import { CompletePaymentButton } from "../../src/components/orders/complete-payment-button";
 import { useOrdersOpen } from "../../src/lib/site-theme-context";
@@ -126,6 +131,7 @@ export default function OrderDetailScreen() {
 
   const address = order.shippingAddress;
   const gst = includedGstInPaise(order);
+  const refund = refundNotice(order);
 
   return (
     <ScrollView className="flex-1 bg-white" testID="order-detail">
@@ -156,6 +162,16 @@ export default function OrderDetailScreen() {
             </Text>
           </View>
           <CompletePaymentButton order={order} />
+        </View>
+      ) : null}
+
+      {refund ? (
+        <View
+          className="mx-4 mb-4 gap-1 rounded-xl border border-sky-300 bg-sky-50 p-4"
+          testID="order-refund"
+        >
+          <Text className="font-semibold text-sky-950">{refund.title}</Text>
+          <Text className="text-sm text-sky-900">{refund.body}</Text>
         </View>
       ) : null}
 

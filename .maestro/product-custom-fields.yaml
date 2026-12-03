@@ -1,11 +1,17 @@
 # Phase 2.6 — Product detail with custom option fields (Maestro)
 #
-# Assumes the seeded catalog contains at least one product that has custom
-# option fields defined (see the backend catalog seed / admin). Requires a
-# running backend and the app installed on a simulator/emulator.
+# `scripts/seed-custom-fields.mjs` creates a product that has a custom option
+# field, under a name nothing else uses, and the flow reaches it by search. (It
+# used to open the first product on Home and assume it had option fields, which
+# a real catalogue does not promise.) Requires a running backend and the app
+# installed on a simulator/emulator.
 #
-# Run:  maestro test .maestro/product-custom-fields.yaml
-appId: host.exp.Exponent
+# Run:
+#   node .maestro/scripts/seed-custom-fields.mjs   # prints the command below
+#   maestro test -e OPTION_QUERY="optnmug" -e OPTION_PRODUCT="Optnmug Engraved Mug" \
+#     -e OPTION_FIELD_LABEL="Engraving text" .maestro/product-custom-fields.yaml
+#   node .maestro/scripts/seed-custom-fields.mjs --reset
+appId: com.pimkart.app
 ---
 - launchApp:
     clearState: true
@@ -13,15 +19,23 @@ appId: host.exp.Exponent
 - assertVisible:
     id: "product-list"
 
-# Open a product detail screen.
+# Find the seeded product and open it.
 - tapOn:
-    id: "product-card"
-    index: 0
+    id: "search-bar"
+- tapOn:
+    id: "search-input"
+- inputText: ${OPTION_QUERY}
+- pressKey: Enter
+- assertVisible:
+    id: "search-results"
+- tapOn: ${OPTION_PRODUCT}
 - assertVisible:
     id: "product-detail"
 
-# The "Customize your order" section renders its option field(s) when present.
-- assertVisible:
-    text: "Customize your order"
+# The "Customize your order" section renders its option field.
+- scrollUntilVisible:
+    element:
+      text: "Customize your order"
 - assertVisible:
     id: "option-field"
+- assertVisible: ${OPTION_FIELD_LABEL}.*

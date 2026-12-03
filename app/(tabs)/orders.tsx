@@ -6,7 +6,7 @@ import {
   View,
 } from "react-native";
 import { Link, router } from "expo-router";
-import { awaitsPayment, type Order } from "@geekbase-labs/shared-types";
+import { awaitsPayment, refundNotice, type Order } from "@geekbase-labs/shared-types";
 
 import { formatPaise } from "../../src/lib/catalog-api";
 import { useAuthStore } from "../../src/lib/auth-store";
@@ -24,6 +24,7 @@ function OrderRow({ order }: { order: Order }) {
   const buyAgain = useBuyAgain();
   const ordersOpen = useOrdersOpen();
   const count = orderItemCount(order);
+  const refund = refundNotice(order);
 
   return (
     <View
@@ -46,6 +47,11 @@ function OrderRow({ order }: { order: Order }) {
         <Text className="mt-1 text-sm font-medium text-neutral-700">
           {orderStatusLabel(order.status)}
         </Text>
+        {refund ? (
+          <Text className="mt-1 text-sm font-medium text-sky-800" testID="order-row-refund">
+            {refund.title}
+          </Text>
+        ) : null}
       </Pressable>
 
       {awaitsPayment(order) ? (

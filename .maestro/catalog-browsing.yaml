@@ -6,7 +6,7 @@
 # it with this app's real bundle id (derived from app.json `slug`/`ios`).
 #
 # Run:  maestro test .maestro/catalog-browsing.yaml
-appId: host.exp.Exponent
+appId: com.pimkart.app
 ---
 - launchApp:
     clearState: true
@@ -19,17 +19,25 @@ appId: host.exp.Exponent
 - assertVisible:
     id: "product-card"
 
-# Filtering by a category chip keeps the list visible.
+# Sorting lives in the menu behind the summary row; a pick closes it and
+# the row names the sort now applied.
+- tapOn:
+    id: "catalog-filter-summary"
 - tapOn:
     text: "Newest"
 - assertVisible:
     id: "product-list"
+- assertVisible:
+    text: "Newest"
 
-# Switch sort to price ascending — list still renders.
 - tapOn:
-    text: "Price ↑"
+    id: "catalog-filter-summary"
+- tapOn:
+    text: "Price: low to high"
 - assertVisible:
     id: "product-list"
+- assertVisible:
+    text: "Price: low to high"
 
 # Open the first product's detail screen.
 - tapOn:

@@ -26,9 +26,16 @@ export function referralCodeFromLink(raw: string): string | null {
   const trimmed = raw.trim();
   if (!trimmed) return null;
 
-  let ref: string | null;
+  // The key is matched in any case: the field types in capitals, so a link
+  // keyed in by hand arrives as "?REF=".
+  let ref: string | null = null;
   try {
-    ref = new URL(trimmed).searchParams.get("ref");
+    for (const [key, value] of new URL(trimmed).searchParams) {
+      if (key.toLowerCase() === "ref") {
+        ref = value;
+        break;
+      }
+    }
   } catch {
     return null;
   }

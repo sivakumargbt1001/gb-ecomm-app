@@ -3,7 +3,6 @@ import {
   ActivityIndicator,
   Alert,
   Pressable,
-  ScrollView,
   Text,
   View,
 } from "react-native";
@@ -43,6 +42,7 @@ import { useCart } from "../../src/lib/use-cart";
 import { useProductReviews } from "../../src/lib/use-reviews";
 import { useOrdersOpen, useSiteTheme } from "../../src/lib/site-theme-context";
 import { uploadOptionFile } from "../../src/lib/cart-api";
+import { KeyboardAwareScrollView } from "../../src/components/ui/keyboard-aware-scroll-view";
 
 export default function ProductDetailScreen() {
   // `color` comes from a card's colour swatch, so the screen opens on it.
@@ -213,7 +213,7 @@ export default function ProductDetailScreen() {
   return (
     <>
       <Stack.Screen options={{ headerShown: true, title: product.name }} />
-      <ScrollView className="flex-1 bg-white" testID="product-detail">
+      <KeyboardAwareScrollView className="flex-1 bg-white" testID="product-detail">
         <Breadcrumbs
           categoryId={product.categoryId}
           categories={categoriesQuery.data ?? []}
@@ -433,7 +433,7 @@ export default function ProductDetailScreen() {
 
           <ProductReviews productId={product.id} />
         </View>
-      </ScrollView>
+      </KeyboardAwareScrollView>
     </>
   );
 }

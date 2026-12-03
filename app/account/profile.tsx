@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Pressable, Text, TextInput, View } from "react-native";
 import { Link, Stack } from "expo-router";
 import { useMutation } from "@tanstack/react-query";
 
@@ -10,6 +10,7 @@ import {
 } from "../../src/components/account/sign-in-required";
 import { updateProfile } from "../../src/lib/account-api";
 import { useAuthStore } from "../../src/lib/auth-store";
+import { KeyboardAwareScrollView } from "../../src/components/ui/keyboard-aware-scroll-view";
 
 function ContactRow({
   label,
@@ -69,7 +70,7 @@ function ProfileForm() {
   const dirty = (name.trim() || null) !== (user.name ?? null);
 
   return (
-    <ScrollView className="flex-1 bg-white" contentContainerStyle={{ padding: 20, gap: 24 }}>
+    <KeyboardAwareScrollView className="flex-1 bg-white" contentContainerStyle={{ padding: 20, gap: 24 }}>
       <View className="gap-3 rounded-xl border border-neutral-200 p-4">
         <Text className="text-base font-semibold text-neutral-900">Personal details</Text>
         <View className="gap-1">
@@ -122,6 +123,6 @@ function ProfileForm() {
           testID="contact-phone"
         />
       </View>
-    </ScrollView>
+    </KeyboardAwareScrollView>
   );
 }

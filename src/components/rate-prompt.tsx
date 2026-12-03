@@ -41,7 +41,7 @@ import {
 
 // Let the app settle (fonts, launch splash) before asking.
 const SHOW_DELAY_MS = 2000;
-const PACKAGE = Constants.expoConfig?.android?.package ?? "com.geekbaselab.gbecommapp";
+const PACKAGE = Constants.expoConfig?.android?.package ?? "com.pimkart.app";
 const APP_NAME = Constants.expoConfig?.name ?? "Pimkart";
 const APP_ICON = require("../../assets/icon.png");
 const STAR_EMPTY = "#D4D4D4";

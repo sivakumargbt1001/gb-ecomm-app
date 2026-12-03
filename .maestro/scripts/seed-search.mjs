@@ -154,6 +154,8 @@ async function createProduct(key) {
       name: NAMES[key],
       slug: `maestro-search-${key}-${stamp}`,
       priceInPaise: PRICE_IN_PAISE,
+      // Required since products carry a brand for Merchant Center.
+      brand: "Maestro",
       isActive: true,
     },
   });

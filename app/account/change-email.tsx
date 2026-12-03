@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Pressable, Text, TextInput, View } from "react-native";
 import { Stack, router } from "expo-router";
 import { useMutation } from "@tanstack/react-query";
 
@@ -11,6 +11,7 @@ import {
 } from "../../src/components/account/sign-in-required";
 import { requestContactChange } from "../../src/lib/account-api";
 import { useAuthStore } from "../../src/lib/auth-store";
+import { KeyboardAwareScrollView } from "../../src/components/ui/keyboard-aware-scroll-view";
 
 export default function ChangeEmailScreen() {
   return (
@@ -33,7 +34,7 @@ function ChangeEmail() {
 
   if (request.isSuccess) {
     return (
-      <ScrollView className="flex-1 bg-white" contentContainerStyle={{ padding: 20, gap: 16 }}>
+      <KeyboardAwareScrollView className="flex-1 bg-white" contentContainerStyle={{ padding: 20, gap: 16 }}>
         <Text className="text-base text-neutral-900" testID="email-link-sent">
           We&apos;ve sent a confirmation link to{" "}
           <Text className="font-semibold">{request.variables}</Text>. Open it to switch
@@ -42,12 +43,12 @@ function ChangeEmail() {
         <Pressable onPress={() => router.back()} className={secondaryButtonClass}>
           <Text className="font-semibold text-neutral-900">Done</Text>
         </Pressable>
-      </ScrollView>
+      </KeyboardAwareScrollView>
     );
   }
 
   return (
-    <ScrollView className="flex-1 bg-white" contentContainerStyle={{ padding: 20, gap: 16 }}>
+    <KeyboardAwareScrollView className="flex-1 bg-white" contentContainerStyle={{ padding: 20, gap: 16 }}>
       {user.email ? (
         <Text className="text-sm text-neutral-500">
           Current email: <Text className="font-medium text-neutral-900">{user.email}</Text>
@@ -79,6 +80,6 @@ function ChangeEmail() {
           {request.isPending ? "Sending…" : "Send confirmation link"}
         </Text>
       </Pressable>
-    </ScrollView>
+    </KeyboardAwareScrollView>
   );
 }

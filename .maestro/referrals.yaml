@@ -13,12 +13,9 @@
 # the referrer being refused their own code.
 #
 # Prerequisites:
-#   - backend up at 127.0.0.1:8787 (ENVIRONMENT=development), reachable from the
-#     emulator — the app reads EXPO_PUBLIC_API_BASE_URL, which on an Android
-#     emulator must be http://10.0.2.2:8787, not localhost;
-#   - the app installed on a simulator/emulator. The appId below is the Expo Go
-#     container; for a standalone/dev build, replace it with this app's real
-#     bundle id.
+#   - backend up (ENVIRONMENT=development), reachable from the emulator, with
+#     ordering switched on (settings.ordersEnabled);
+#   - the app (com.pimkart.app) installed on a simulator/emulator.
 #
 # Run:
 #   node .maestro/scripts/seed-referral.mjs      # prints the command below
@@ -33,7 +30,7 @@
 # Razorpay is deliberately never opened: the flow stops at the pay button and
 # asserts the amount it offers to charge. Paying for real needs test keys and
 # native Razorpay setup, both still deferred (see 3.4).
-appId: host.exp.Exponent
+appId: com.pimkart.app
 ---
 # ---------------------------------------------------------------------------
 # Part 1 — a referred friend signs up on the link they were sent.
@@ -44,6 +41,8 @@ appId: host.exp.Exponent
 - tapOn: "Account"
 - tapOn: "Log In"
 - tapOn: "Create an Account"
+# Sign-up opens on the mobile/OTP tab; these shoppers sign up by email.
+- tapOn: "Email"
 - assertVisible:
     id: "referral-code-input"
 
@@ -59,6 +58,7 @@ appId: host.exp.Exponent
 - tapOn:
     id: "referral-code-input"
 - inputText: "https://shop.example.com/welcome"
+- hideKeyboard
 - tapOn:
     id: "signup-submit"
 - assertVisible:
@@ -68,10 +68,20 @@ appId: host.exp.Exponent
 
 # The real link — pasted whole, with the code in lower case, which is how it
 # arrives from a share sheet — is read, normalised and accepted.
+# A tap lands the cursor mid-text and erasing stops at the start, so clear
+# what is left after it with a second tap and erase.
+- tapOn:
+    id: "referral-code-input"
+- eraseText
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "referral-code-input"
 - tapOn:
     id: "referral-code-input"
 - eraseText
 - inputText: ${REFERRAL_LINK}
+- hideKeyboard
 - tapOn:
     id: "signup-submit"
 - assertVisible:
@@ -83,22 +93,31 @@ appId: host.exp.Exponent
 # cannot be from inside the app (the verification link goes to a mailbox).
 # ---------------------------------------------------------------------------
 - tapOn: "Go to Login"
+- tapOn: "Email"
 - tapOn:
     id: "login-email"
 - inputText: ${REFEREE_EMAIL}
 - tapOn:
     id: "login-password"
 - inputText: ${REFERRAL_PASSWORD}
+- hideKeyboard
 - tapOn:
     id: "login-submit"
 - assertVisible:
     id: "product-list"
 
-- scrollUntilVisible:
-    element:
-      text: ${REFERRAL_PRODUCT}
-    direction: DOWN
-- tapOn: ${REFERRAL_PRODUCT}
+# Reached by search: the shared catalogue is too big to scroll Home for it.
+- tapOn:
+    id: "search-bar"
+- tapOn:
+    id: "search-input"
+- inputText: ${REFERRAL_PRODUCT}
+- pressKey: Enter
+- assertVisible:
+    id: "search-results"
+# The box holds the same words, so tap the card, not the text.
+- tapOn:
+    id: "product-card"
 - assertVisible:
     id: "product-detail"
 - tapOn:
@@ -112,31 +131,65 @@ appId: host.exp.Exponent
 
 - tapOn:
     id: "contact-email"
+- eraseText
 - inputText: ${REFEREE_EMAIL}
+- hideKeyboard
 - tapOn:
     id: "contact-next"
 
-- tapOn:
-    id: "address-fullName"
-- inputText: "Asha Rao"
-- tapOn:
-    id: "address-phone"
-- inputText: "+919876543210"
-- tapOn:
-    id: "address-line1"
-- inputText: "1 MG Road"
-- tapOn:
-    id: "address-city"
-- inputText: "Bengaluru"
-- tapOn:
-    id: "address-state"
-- inputText: "KA"
-- tapOn:
-    id: "address-postalCode"
-- inputText: "560001"
-- tapOn:
-    id: "address-next"
+# Use the saved address if this account has one; otherwise fill the form.
+- runFlow:
+    when:
+      visible:
+        id: "saved-address-step"
+    commands:
+      - tapOn:
+          id: "use-saved-address"
+- runFlow:
+    when:
+      visible:
+        id: "address-fullName"
+    commands:
+      - tapOn:
+          id: "address-fullName"
+      - inputText: "Asha Rao"
+      # The +91 is fixed beside the field; only the ten digits are typed.
+      - tapOn:
+          id: "address-phone"
+      - inputText: "9876543210"
+      - tapOn:
+          id: "address-line1"
+      - inputText: "1 MG Road"
+      - tapOn:
+          id: "address-city"
+      - inputText: "Bengaluru"
+      # State is picked from a list (it decides CGST+SGST or IGST on the invoice).
+      - hideKeyboard
+      - scrollUntilVisible:
+          element:
+            id: "address-state"
+      - tapOn:
+          id: "address-state"
+      - scrollUntilVisible:
+          element:
+            id: "address-state-option-29"
+      - tapOn:
+          id: "address-state-option-29"
+      # The picker leaves no keyboard open; hideKeyboard here would press Back.
+      - scrollUntilVisible:
+          element:
+            id: "address-postalCode"
+      - tapOn:
+          id: "address-postalCode"
+      - inputText: "560001"
+      - hideKeyboard
+      - tapOn:
+          id: "address-next"
 
+- scrollUntilVisible:
+    element:
+      id: "checkout-total"
+    direction: UP
 - assertVisible:
     id: "checkout-total"
     text: "₹1,000.00"
@@ -148,19 +201,36 @@ appId: host.exp.Exponent
 - tapOn:
     id: "coupon-code"
 - inputText: ${REFERRAL_CODE}
+- hideKeyboard
 - tapOn:
     id: "coupon-apply"
+- scrollUntilVisible:
+    element:
+      id: "coupon-discount"
+    direction: DOWN
 - assertVisible:
     id: "coupon-discount"
     text: "−₹100.00"
+- scrollUntilVisible:
+    element:
+      id: "checkout-discount"
+    direction: UP
 - assertVisible:
     id: "checkout-discount"
     text: "−₹100.00"
+- scrollUntilVisible:
+    element:
+      id: "checkout-total"
+    direction: UP
 - assertVisible:
     id: "checkout-total"
     text: "₹900.00"
 # The button's label is a child of the pressable that carries the id, so the
 # amount it offers to charge is asserted as its own text.
+- scrollUntilVisible:
+    element:
+      id: "pay-button"
+    direction: DOWN
 - assertVisible:
     id: "pay-button"
 - assertVisible: "Pay ₹900.00"
@@ -173,22 +243,27 @@ appId: host.exp.Exponent
 - launchApp:
     clearState: true
 
-- tapOn: "Account"
+- tapOn:
+    id: "tab-account"
 - tapOn: "Log In"
+- tapOn: "Email"
 - tapOn:
     id: "login-email"
 - inputText: ${REFERRER_EMAIL}
 - tapOn:
     id: "login-password"
 - inputText: ${REFERRAL_PASSWORD}
+- hideKeyboard
 - tapOn:
     id: "login-submit"
 - assertVisible:
     id: "product-list"
 
-- tapOn: "Account"
-- assertVisible:
-    id: "referral-card"
+- tapOn:
+    id: "tab-account"
+- scrollUntilVisible:
+    element:
+      id: "referral-card"
 - assertVisible:
     id: "referral-code"
     text: ${REFERRAL_CODE}
@@ -197,12 +272,12 @@ appId: host.exp.Exponent
 - assertVisible:
     id: "referral-reward"
     text: ".*100 points.*"
-# Three signed up against this code (two seeded, one from part 1), one of them
+# Four signed up against this code (three seeded, one from part 1), one of them
 # rewarded — the only place the app shows that a reward actually fired, since
 # this store runs with loyalty switched off and the balance is hidden with it.
 - assertVisible:
     id: "referral-invited"
-    text: "3"
+    text: "4"
 - assertVisible:
     id: "referral-rewarded"
     text: "1"
@@ -212,12 +287,20 @@ appId: host.exp.Exponent
 
 # The referrer cannot spend their own code. Without this, generating a link and
 # using it yourself is a standing discount on every order you place.
-- tapOn: "Home"
-- scrollUntilVisible:
-    element:
-      text: ${REFERRAL_PRODUCT}
-    direction: DOWN
-- tapOn: ${REFERRAL_PRODUCT}
+- tapOn:
+    id: "tab-home"
+# Reached by search: the shared catalogue is too big to scroll Home for it.
+- tapOn:
+    id: "search-bar"
+- tapOn:
+    id: "search-input"
+- inputText: ${REFERRAL_PRODUCT}
+- pressKey: Enter
+- assertVisible:
+    id: "search-results"
+# The box holds the same words, so tap the card, not the text.
+- tapOn:
+    id: "product-card"
 - assertVisible:
     id: "product-detail"
 - tapOn:
@@ -231,41 +314,80 @@ appId: host.exp.Exponent
 
 - tapOn:
     id: "contact-email"
+- eraseText
 - inputText: ${REFERRER_EMAIL}
+- hideKeyboard
 - tapOn:
     id: "contact-next"
 
-- tapOn:
-    id: "address-fullName"
-- inputText: "Asha Rao"
-- tapOn:
-    id: "address-phone"
-- inputText: "+919876543210"
-- tapOn:
-    id: "address-line1"
-- inputText: "1 MG Road"
-- tapOn:
-    id: "address-city"
-- inputText: "Bengaluru"
-- tapOn:
-    id: "address-state"
-- inputText: "KA"
-- tapOn:
-    id: "address-postalCode"
-- inputText: "560001"
-- tapOn:
-    id: "address-next"
+# Use the saved address if this account has one; otherwise fill the form.
+- runFlow:
+    when:
+      visible:
+        id: "saved-address-step"
+    commands:
+      - tapOn:
+          id: "use-saved-address"
+- runFlow:
+    when:
+      visible:
+        id: "address-fullName"
+    commands:
+      - tapOn:
+          id: "address-fullName"
+      - inputText: "Asha Rao"
+      # The +91 is fixed beside the field; only the ten digits are typed.
+      - tapOn:
+          id: "address-phone"
+      - inputText: "9876543210"
+      - tapOn:
+          id: "address-line1"
+      - inputText: "1 MG Road"
+      - tapOn:
+          id: "address-city"
+      - inputText: "Bengaluru"
+      # State is picked from a list (it decides CGST+SGST or IGST on the invoice).
+      - hideKeyboard
+      - scrollUntilVisible:
+          element:
+            id: "address-state"
+      - tapOn:
+          id: "address-state"
+      - scrollUntilVisible:
+          element:
+            id: "address-state-option-29"
+      - tapOn:
+          id: "address-state-option-29"
+      # The picker leaves no keyboard open; hideKeyboard here would press Back.
+      - scrollUntilVisible:
+          element:
+            id: "address-postalCode"
+      - tapOn:
+          id: "address-postalCode"
+      - inputText: "560001"
+      - hideKeyboard
+      - tapOn:
+          id: "address-next"
 
 - tapOn:
     id: "coupon-code"
 - inputText: ${REFERRAL_CODE}
+- hideKeyboard
 - tapOn:
     id: "coupon-apply"
+- scrollUntilVisible:
+    element:
+      id: "coupon-error"
+    direction: DOWN
 - assertVisible:
     id: "coupon-error"
     text: "You cannot use your own referral code"
 - assertNotVisible:
     id: "checkout-discount"
+- scrollUntilVisible:
+    element:
+      id: "checkout-total"
+    direction: UP
 - assertVisible:
     id: "checkout-total"
     text: "₹1,000.00"

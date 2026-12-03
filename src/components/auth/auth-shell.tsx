@@ -1,7 +1,8 @@
-import { ScrollView, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 
 import { useSiteTheme } from "../../lib/site-theme-context";
+import { KeyboardAwareScrollView } from "../ui/keyboard-aware-scroll-view";
 
 const PERKS: { icon: keyof typeof Ionicons.glyphMap; label: string }[] = [
   { icon: "car-outline", label: "Track every order" },
@@ -16,7 +17,7 @@ const PERKS: { icon: keyof typeof Ionicons.glyphMap; label: string }[] = [
 export function AuthShell({ children }: { children: React.ReactNode }) {
   const { siteName } = useSiteTheme();
   return (
-    <ScrollView
+    <KeyboardAwareScrollView
       keyboardShouldPersistTaps="handled"
       className="flex-1 bg-white"
       contentContainerStyle={{ flexGrow: 1, justifyContent: "center", padding: 24, gap: 24 }}
@@ -57,6 +58,6 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
           ))}
         </View>
       </View>
-    </ScrollView>
+    </KeyboardAwareScrollView>
   );
 }

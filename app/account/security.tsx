@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Pressable, Text, TextInput, View } from "react-native";
 import { Stack } from "expo-router";
 import { useMutation } from "@tanstack/react-query";
 import { PasswordSchema } from "@geekbase-labs/shared-types";
@@ -13,6 +13,7 @@ import { changePassword } from "../../src/lib/account-api";
 import { setAuthToken } from "../../src/lib/api-client";
 import { useAuthStore } from "../../src/lib/auth-store";
 import { saveTokens } from "../../src/lib/token-storage";
+import { KeyboardAwareScrollView } from "../../src/components/ui/keyboard-aware-scroll-view";
 
 export default function SecurityScreen() {
   return (
@@ -72,7 +73,7 @@ function PasswordForm() {
   const error = validation ?? save.error?.message ?? null;
 
   return (
-    <ScrollView className="flex-1 bg-white" contentContainerStyle={{ padding: 20, gap: 16 }}>
+    <KeyboardAwareScrollView className="flex-1 bg-white" contentContainerStyle={{ padding: 20, gap: 16 }}>
       <View className="gap-1">
         <Text className="text-base font-semibold text-neutral-900">
           {hasPassword ? "Change password" : "Set a password"}
@@ -140,6 +141,6 @@ function PasswordForm() {
           Password updated
         </Text>
       ) : null}
-    </ScrollView>
+    </KeyboardAwareScrollView>
   );
 }

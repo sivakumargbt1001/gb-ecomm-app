@@ -27,7 +27,7 @@
 #     -e REC_HIDDEN="Rec Discontinued" -e REC_LONELY_PRODUCT="Rec Lonely Vase" \
 #     .maestro/recommendations.yaml
 #   node .maestro/scripts/seed-recommendations.mjs --reset
-appId: host.exp.Exponent
+appId: com.pimkart.app
 ---
 # ---- 1. The seeded product's screen carries the row. ----
 - launchApp:
@@ -35,11 +35,18 @@ appId: host.exp.Exponent
 
 - assertVisible:
     id: "product-list"
-- scrollUntilVisible:
-    element:
-      text: ${REC_SEED_PRODUCT}
-    direction: DOWN
-- tapOn: ${REC_SEED_PRODUCT}
+# Reached by search: the shared catalogue is too big to scroll Home for it.
+- tapOn:
+    id: "search-bar"
+- tapOn:
+    id: "search-input"
+- inputText: ${REC_SEED_PRODUCT}
+- pressKey: Enter
+- assertVisible:
+    id: "search-results"
+# The box holds the same words, so tap the card, not the text.
+- tapOn:
+    id: "product-card"
 - assertVisible:
     id: "product-detail"
 
@@ -52,8 +59,22 @@ appId: host.exp.Exponent
 - assertVisible: "Customers also bought"
 
 # All three partners from the paid orders are offered.
+# The cards' names sit below the row's top edge; bring them on screen.
+- scrollUntilVisible:
+    element:
+      text: ${REC_FIRST}
+    direction: DOWN
 - assertVisible: ${REC_FIRST}
 - assertVisible: ${REC_SECOND}
+# The row scrolls sideways; a narrow screen shows two and a half cards.
+- runFlow:
+    when:
+      notVisible: ${REC_THIRD}
+    commands:
+      - swipe:
+          from:
+            id: "product-recommendations"
+          direction: LEFT
 - assertVisible: ${REC_THIRD}
 
 # The product being viewed is never recommended back to the shopper. Its name is
@@ -70,6 +91,14 @@ appId: host.exp.Exponent
 - assertNotVisible: ${REC_HIDDEN}
 
 # ---- 2. A card is a way into that product. ----
+- runFlow:
+    when:
+      notVisible: ${REC_FIRST}
+    commands:
+      - swipe:
+          from:
+            id: "product-recommendations"
+          direction: RIGHT
 - tapOn: ${REC_FIRST}
 - assertVisible:
     id: "product-detail"
@@ -85,11 +114,18 @@ appId: host.exp.Exponent
     clearState: true
 - assertVisible:
     id: "product-list"
-- scrollUntilVisible:
-    element:
-      text: ${REC_LONELY_PRODUCT}
-    direction: DOWN
-- tapOn: ${REC_LONELY_PRODUCT}
+# Reached by search: the shared catalogue is too big to scroll Home for it.
+- tapOn:
+    id: "search-bar"
+- tapOn:
+    id: "search-input"
+- inputText: ${REC_LONELY_PRODUCT}
+- pressKey: Enter
+- assertVisible:
+    id: "search-results"
+# The box holds the same words, so tap the card, not the text.
+- tapOn:
+    id: "product-card"
 - assertVisible:
     id: "product-detail"
 # Scrolled to the bottom of the screen, where the row would have been: only the

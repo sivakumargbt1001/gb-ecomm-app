@@ -40,7 +40,9 @@ export function ProductCard({
       <View className="absolute right-2 top-2 z-10">
         <WishlistHeart productId={product.id} productName={product.name} />
       </View>
-      <Link href={`/product/${product.slug}`} asChild>
+      {/* push: from a product screen (its recommendations row), a plain
+          navigate would swap that screen out, so back skipped it. */}
+      <Link push href={`/product/${product.slug}`} asChild>
         <Pressable>
           <View className="aspect-square bg-neutral-100">
             {cover ? (

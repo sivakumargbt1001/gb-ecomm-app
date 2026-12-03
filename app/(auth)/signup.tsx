@@ -149,8 +149,11 @@ export default function SignupScreen() {
         </Pressable>
       </View>
 
+      {/* Keyed so a tab switch remounts the inputs: reusing the phone field's
+          native view for the email field kept a stale Android IME session
+          and swallowed keystrokes (the same fix as on the login screen). */}
       {method === "email" ? (
-        <View className="space-y-4">
+        <View key={method} className="space-y-4">
           {signupEmailMutation.isError && (
             <Text className="text-sm font-medium text-red-600">
               {signupEmailMutation.error.message}
@@ -231,7 +234,7 @@ export default function SignupScreen() {
           </Pressable>
         </View>
       ) : (
-        <View className="space-y-4">
+        <View key={method} className="space-y-4">
           {requestOtpMutation.isError && (
             <Text className="text-sm font-medium text-red-600">
               {requestOtpMutation.error.message}

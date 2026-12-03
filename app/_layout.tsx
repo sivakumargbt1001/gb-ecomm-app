@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { KeyboardProvider } from "react-native-keyboard-controller";
 
 import { LaunchSplash } from "../src/components/launch-splash";
 import { RatePrompt } from "../src/components/rate-prompt";
@@ -78,19 +79,23 @@ export default function RootLayout() {
   );
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <SiteThemeProvider>
-        <AuthInitializer />
-        <PushRegistrar />
-        {/* Screens wait for the typeface so nothing is drawn in the
-            fallback font and then re-laid out; the launch splash covers
-            the wait. */}
-        {fontsReady && <Stack screenOptions={{ headerShown: false }} />}
-        {/* "Enjoying Pimkart?" Google Play rating ask (Android only). */}
-        {fontsReady && <RatePrompt />}
-        <StatusBar style="auto" />
-        <LaunchSplash />
-      </SiteThemeProvider>
-    </QueryClientProvider>
+    // Drives KeyboardAwareScrollView: on edge-to-edge Android the window no
+    // longer resizes for the keyboard, so screens track it themselves.
+    <KeyboardProvider>
+      <QueryClientProvider client={queryClient}>
+        <SiteThemeProvider>
+          <AuthInitializer />
+          <PushRegistrar />
+          {/* Screens wait for the typeface so nothing is drawn in the
+              fallback font and then re-laid out; the launch splash covers
+              the wait. */}
+          {fontsReady && <Stack screenOptions={{ headerShown: false }} />}
+          {/* "Enjoying Pimkart?" Google Play rating ask (Android only). */}
+          {fontsReady && <RatePrompt />}
+          <StatusBar style="auto" />
+          <LaunchSplash />
+        </SiteThemeProvider>
+      </QueryClientProvider>
+    </KeyboardProvider>
   );
 }

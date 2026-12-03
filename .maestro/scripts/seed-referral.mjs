@@ -238,6 +238,8 @@ const { product } = await req("POST", "/api/catalog/admin/products", {
     name: PRODUCT_NAME,
     slug: `maestro-referral-prod-${stamp}`,
     priceInPaise: PRICE_IN_PAISE,
+    // Required since products carry a brand for Merchant Center.
+    brand: "Maestro",
   },
 });
 

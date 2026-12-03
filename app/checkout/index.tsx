@@ -2,10 +2,7 @@ import { useState } from "react";
 import {
   ActivityIndicator,
   Alert,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
-  ScrollView,
   Switch,
   Text,
   TextInput,
@@ -15,7 +12,6 @@ import { Stack, router } from "expo-router";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
-  CartContactSchema,
   CheckoutAddressSchema,
   type CartContactInput,
   type CheckoutResult,
@@ -29,6 +25,11 @@ import type { z } from "zod";
 import { useTrackEvent } from "../../src/lib/use-track-event";
 import { STALE_CART_MESSAGE, isStaleCartError, useCart } from "../../src/lib/use-cart";
 import { checkout, setCartContact } from "../../src/lib/cart-api";
+import {
+  ContactFormSchema,
+  toCartContact,
+  type ContactFormInput,
+} from "../../src/lib/checkout-contact";
 import { formatPaise } from "../../src/lib/catalog-api";
 import { useCartUiStore } from "../../src/lib/cart-store";
 import { appliedDiscount, checkoutCouponCode } from "../../src/lib/coupon";
@@ -45,6 +46,7 @@ import { useAddresses, useAddressMutations } from "../../src/lib/use-addresses";
 import { payWithRazorpay } from "../../src/lib/payment";
 import { useOrdersOpen, useSiteTheme } from "../../src/lib/site-theme-context";
 import { OrdersPausedNote } from "../../src/components/cart/orders-paused-note";
+import { KeyboardAwareScrollView } from "../../src/components/ui/keyboard-aware-scroll-view";
 
 type CheckoutAddressForm = z.input<typeof CheckoutAddressSchema>;
 
@@ -124,10 +126,7 @@ export default function CheckoutScreen() {
   return (
     <>
       <Stack.Screen options={{ title: "Checkout" }} />
-      <KeyboardAvoidingView
-        className="flex-1"
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-      >
+      <View className="flex-1">
         {step === "contact" ? (
           <ContactStep
             initial={savedContact}
@@ -222,7 +221,7 @@ export default function CheckoutScreen() {
             }}
           />
         )}
-      </KeyboardAvoidingView>
+      </View>
     </>
   );
 }
@@ -248,8 +247,8 @@ function ContactStep({
   initial: CartContactInput | null;
   onNext: (data: CartContactInput) => void;
 }) {
-  const form = useForm<CartContactInput>({
-    resolver: zodResolver(CartContactSchema),
+  const form = useForm<ContactFormInput>({
+    resolver: zodResolver(ContactFormSchema),
     defaultValues: {
       contactEmail: initial?.contactEmail ?? "",
       contactPhone: initial?.contactPhone ?? "",
@@ -258,7 +257,7 @@ function ContactStep({
   });
 
   return (
-    <ScrollView
+    <KeyboardAwareScrollView
       className="flex-1 bg-white"
       contentContainerStyle={{ padding: 20, gap: 20 }}
     >
@@ -330,16 +329,7 @@ function ContactStep({
       />
 
       <Pressable
-        onPress={form.handleSubmit((data) => {
-          if (!data.contactEmail && !data.contactPhone) {
-            Alert.alert(
-              "Contact required",
-              "Please provide an email or phone number.",
-            );
-            return;
-          }
-          onNext(data);
-        })}
+        onPress={form.handleSubmit((data) => onNext(toCartContact(data)))}
         className="items-center rounded-lg bg-black py-4"
         testID="contact-next"
       >
@@ -347,7 +337,7 @@ function ContactStep({
           Continue to Address
         </Text>
       </Pressable>
-    </ScrollView>
+    </KeyboardAwareScrollView>
   );
 }
 
@@ -494,7 +484,7 @@ function AddressStep({
       selectedId ?? addresses.find((a) => a.isDefault)?.id ?? addresses[0]!.id;
     const chosen = addresses.find((a) => a.id === chosenId) ?? addresses[0]!;
     return (
-      <ScrollView
+      <KeyboardAwareScrollView
         className="flex-1 bg-white"
         contentContainerStyle={{ padding: 20, gap: 16 }}
         testID="saved-address-step"
@@ -571,12 +561,12 @@ function AddressStep({
             <Text className="text-base font-semibold text-white">Deliver here</Text>
           </Pressable>
         </View>
-      </ScrollView>
+      </KeyboardAwareScrollView>
     );
   }
 
   return (
-    <ScrollView
+    <KeyboardAwareScrollView
       className="flex-1 bg-white"
       contentContainerStyle={{ padding: 20, gap: 16 }}
     >
@@ -668,7 +658,7 @@ function AddressStep({
           {saveError}
         </Text>
       ) : null}
-    </ScrollView>
+    </KeyboardAwareScrollView>
   );
 }
 
@@ -708,7 +698,7 @@ function ReviewStep({
   );
 
   return (
-    <ScrollView
+    <KeyboardAwareScrollView
       className="flex-1 bg-white"
       contentContainerStyle={{ padding: 20, gap: 20 }}
     >
@@ -753,9 +743,14 @@ function ReviewStep({
           Order Summary
         </Text>
         {cart.items.map((item) => (
-          <View key={item.id} className="flex-row justify-between py-1">
-            <Text className="text-sm text-neutral-600">
-              {item.productId.slice(0, 8)}... x {item.quantity}
+          <View
+            key={item.id}
+            testID="checkout-summary-item"
+            className="flex-row justify-between gap-3 py-1"
+          >
+            <Text className="flex-1 text-sm text-neutral-600" numberOfLines={2}>
+              {item.productName}
+              {item.variantName ? ` (${item.variantName})` : ""} × {item.quantity}
             </Text>
             <Text className="text-sm text-neutral-900">
               {formatPaise(item.unitPriceInPaise * item.quantity)}
@@ -842,6 +837,6 @@ function ReviewStep({
           )}
         </Pressable>
       </View>
-    </ScrollView>
+    </KeyboardAwareScrollView>
   );
 }

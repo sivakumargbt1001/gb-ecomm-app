@@ -1,4 +1,4 @@
-import { Pressable, ScrollView, Switch, Text, TextInput, View } from "react-native";
+import { Pressable, Switch, Text, TextInput, View } from "react-native";
 import { Stack, router, useLocalSearchParams } from "expo-router";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -18,6 +18,7 @@ import {
 } from "../../src/components/account/sign-in-required";
 import { useAddresses, useAddressMutations } from "../../src/lib/use-addresses";
 import { PhoneField } from "../../src/components/ui/phone-field";
+import { KeyboardAwareScrollView } from "../../src/components/ui/keyboard-aware-scroll-view";
 
 type AddressFormValues = z.input<typeof CreateAddressSchema>;
 
@@ -108,7 +109,7 @@ function AddressFields({
   usePincodeAutofill(form);
 
   return (
-    <ScrollView className="flex-1 bg-white" contentContainerStyle={{ padding: 20, gap: 16 }}>
+    <KeyboardAwareScrollView className="flex-1 bg-white" contentContainerStyle={{ padding: 20, gap: 16 }}>
       {FIELDS.map(({ name, label, placeholder, keyboard }) => (
         <View key={name} className="gap-1">
           <Text className="text-sm font-medium text-neutral-800">{label}</Text>
@@ -172,6 +173,6 @@ function AddressFields({
       >
         <Text className="font-semibold text-white">{busy ? "Saving…" : submitLabel}</Text>
       </Pressable>
-    </ScrollView>
+    </KeyboardAwareScrollView>
   );
 }

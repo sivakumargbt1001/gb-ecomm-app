@@ -30,7 +30,7 @@
 #     -e SEARCH_PINNED="Srch Wall Clock" -e SEARCH_ABSENT="Srch Copper Kettle" \
 #     .maestro/search.yaml
 #   node .maestro/scripts/seed-search.mjs --reset
-appId: host.exp.Exponent
+appId: com.pimkart.app
 ---
 # ---- 1. Search is reachable from the catalogue, and starts by asking. ----
 - launchApp:
@@ -39,17 +39,20 @@ appId: host.exp.Exponent
 - assertVisible:
     id: "product-list"
 - tapOn:
-    id: "search-open"
+    id: "search-bar"
 
 - assertVisible:
     id: "search-input"
-# An empty box has not searched for anything yet — no spinner, no "no results".
-- assertVisible: "Type to search the catalogue."
+# An empty box has not searched for anything yet: no results, no "no match".
+- assertVisible: "Search the catalogue by name, brand or category."
 
-# ---- 2. Typing finds the product, and only what matches. ----
+# ---- 2. Typing suggests; submitting finds the product, and only what matches. ----
 - tapOn:
     id: "search-input"
 - inputText: ${SEARCH_QUERY}
+# Suggestions are product names, offered before the search is submitted.
+- assertVisible: ${SEARCH_MATCH}
+- pressKey: Enter
 
 - assertVisible:
     id: "search-results"
@@ -64,8 +67,12 @@ appId: host.exp.Exponent
 - assertNotVisible: ${SEARCH_ABSENT}
 
 # ---- 3. A synonym reaches a product by a word its name never uses. ----
-- eraseText
+- tapOn:
+    id: "search-clear"
+- tapOn:
+    id: "search-input"
 - inputText: ${SEARCH_SYNONYM_QUERY}
+- pressKey: Enter
 
 - assertVisible:
     id: "search-results"
@@ -75,21 +82,30 @@ appId: host.exp.Exponent
 - assertNotVisible: ${SEARCH_PINNED}
 
 # ---- 4. A miss says so, rather than showing an empty grid. ----
-- eraseText
+- tapOn:
+    id: "search-clear"
+- tapOn:
+    id: "search-input"
 - inputText: ${SEARCH_EMPTY_QUERY}
+- pressKey: Enter
 
 - assertVisible:
     id: "search-message"
-- assertVisible: "No products match"
+- assertVisible: "No products match.*"
 - assertNotVisible:
     id: "search-results"
 - assertNotVisible: ${SEARCH_MATCH}
 - assertNotVisible: ${SEARCH_PINNED}
 
 # ---- 5. A result is a way into the product, and back. ----
-- eraseText
+- tapOn:
+    id: "search-clear"
+- tapOn:
+    id: "search-input"
 - inputText: ${SEARCH_QUERY}
-- assertVisible: ${SEARCH_MATCH}
+- pressKey: Enter
+- assertVisible:
+    id: "search-results"
 - tapOn: ${SEARCH_MATCH}
 
 - assertVisible:

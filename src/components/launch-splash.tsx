@@ -8,8 +8,10 @@ import { SITE_SETTINGS_QUERY_KEY } from "../lib/site-theme-context";
 // Android 12+ squeezes the native splash into a small circle, so the logo it
 // can show is tiny. This full-screen view takes over the moment JS is up and
 // holds the logo large while the store's settings load.
-const LOGO = require("../../assets/launch-logo.png");
-const LOGO_ASPECT = 1566 / 606;
+// The bag mark, the same image the native splash shows, so the hand-over
+// between the two is seamless.
+const LOGO = require("../../assets/launch-mark.png");
+const LOGO_ASPECT = 958 / 1128;
 
 const MIN_VISIBLE_MS = 1000;
 // Settings are decoration; a slow network must not keep the shopper waiting.
@@ -49,7 +51,8 @@ export function LaunchSplash() {
 
   if (done) return null;
 
-  const logoWidth = Math.round(width * 0.7);
+  // The mark is taller than wide, so half the width keeps it well on screen.
+  const logoWidth = Math.round(width * 0.5);
 
   return (
     <Animated.View

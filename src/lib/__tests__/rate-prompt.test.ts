@@ -69,10 +69,10 @@ describe("isQuietPath", () => {
 
 describe("playListingUrls", () => {
   it("points at the app's Play listing, app first then web", () => {
-    const urls = playListingUrls("com.geekbaselab.gbecommapp");
-    expect(urls.app).toBe("market://details?id=com.geekbaselab.gbecommapp&showAllReviews=true");
+    const urls = playListingUrls("com.pimkart.app");
+    expect(urls.app).toBe("market://details?id=com.pimkart.app&showAllReviews=true");
     expect(urls.web).toBe(
-      "https://play.google.com/store/apps/details?id=com.geekbaselab.gbecommapp&showAllReviews=true",
+      "https://play.google.com/store/apps/details?id=com.pimkart.app&showAllReviews=true",
     );
   });
 });

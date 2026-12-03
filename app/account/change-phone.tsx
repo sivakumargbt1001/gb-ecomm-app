@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { Stack, router } from "expo-router";
 import { useMutation } from "@tanstack/react-query";
 import { SavePhoneSchema, formatPhone } from "@geekbase-labs/shared-types";
@@ -8,6 +8,7 @@ import { SignInRequired, primaryButtonClass } from "../../src/components/account
 import { savePhone } from "../../src/lib/account-api";
 import { useAuthStore } from "../../src/lib/auth-store";
 import { PhoneField } from "../../src/components/ui/phone-field";
+import { KeyboardAwareScrollView } from "../../src/components/ui/keyboard-aware-scroll-view";
 
 export default function ChangePhoneScreen() {
   return (
@@ -48,7 +49,7 @@ function ChangePhone() {
   const error = invalid ?? save.error?.message ?? null;
 
   return (
-    <ScrollView className="flex-1 bg-white" contentContainerStyle={{ padding: 20, gap: 16 }}>
+    <KeyboardAwareScrollView className="flex-1 bg-white" contentContainerStyle={{ padding: 20, gap: 16 }}>
       {user.phone ? (
         <Text className="text-sm text-neutral-500">
           Current number: <Text className="font-medium text-neutral-900">{formatPhone(user.phone)}</Text>
@@ -75,6 +76,6 @@ function ChangePhone() {
       >
         <Text className="font-semibold text-white">{save.isPending ? "Saving…" : "Save number"}</Text>
       </Pressable>
-    </ScrollView>
+    </KeyboardAwareScrollView>
   );
 }

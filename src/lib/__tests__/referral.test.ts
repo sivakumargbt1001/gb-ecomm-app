@@ -73,6 +73,13 @@ describe("referralCodeFromLink", () => {
     expect(referralCodeFromLink("")).toBeNull();
   });
 
+  // The field types in capitals, so a link keyed in by hand arrives as "REF=".
+  it("reads the ref key whatever its case", () => {
+    expect(
+      referralCodeFromLink("https://shop.example/SIGNUP?REF=ref-a1b2c3d4"),
+    ).toBe("REF-A1B2C3D4");
+  });
+
   it("is null when the link carries something that is not a code", () => {
     expect(referralCodeFromLink("https://shop.example/signup?ref=not a code")).toBeNull();
   });

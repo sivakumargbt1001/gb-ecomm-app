@@ -205,6 +205,8 @@ async function createProduct(key, { isActive = true } = {}) {
       name: NAMES[key],
       slug: `maestro-rec-${slugKey}-${stamp}`,
       priceInPaise: PRICE_IN_PAISE,
+      // Required since products carry a brand for Merchant Center.
+      brand: "Maestro",
       isActive,
     },
   });

@@ -1,22 +1,21 @@
 # Phase 8.5 — Coupon at mobile checkout (Maestro)
 #
-# Prerequisites (none of which exist on the machine this was written on — see
-# the phase file: this flow has NOT been executed):
-#   - a running backend at 127.0.0.1:8787, reachable from the device/emulator,
-#     with the catalog seeded;
-#   - a live coupon whose code is E2E-SAVE20: 20% off, no usage limit, open
-#     window. Create it at /admin/coupons or:
-#       POST /api/coupons/admin {"code":"E2E-SAVE20","discountType":"percentage","discountValue":20}
-#   - the app installed on a simulator/emulator. The appId below is the Expo Go
-#     container; for a standalone/dev build, replace it with this app's real
-#     bundle id (derived from app.json `slug`/`ios`).
+# Prerequisites:
+#   - a running backend, reachable from the device/emulator, with ordering
+#     switched on (settings.ordersEnabled);
+#   - `scripts/seed-coupon-checkout.mjs`, which makes a product to buy and the
+#     coupon E2E-SAVE20 (20% off, no limit, open window);
+#   - the app (com.pimkart.app) installed on a simulator/emulator.
 #
 # Razorpay is deliberately never opened: this flow stops at the pay button and
 # asserts the amount it offers to charge. Paying for real needs test keys and
 # native Razorpay setup, both still deferred (see 3.4).
 #
-# Run:  maestro test .maestro/coupon-checkout.yaml
-appId: host.exp.Exponent
+# Run:
+#   node .maestro/scripts/seed-coupon-checkout.mjs
+#   maestro test -e COUPON_QUERY="cpnmug" .maestro/coupon-checkout.yaml
+#   node .maestro/scripts/seed-coupon-checkout.mjs --reset
+appId: com.pimkart.app
 ---
 - launchApp:
     clearState: true
@@ -25,8 +24,15 @@ appId: host.exp.Exponent
 - assertVisible:
     id: "product-list"
 - tapOn:
+    id: "search-bar"
+- tapOn:
+    id: "search-input"
+- inputText: ${COUPON_QUERY}
+- pressKey: Enter
+- assertVisible:
+    id: "search-results"
+- tapOn:
     id: "product-card"
-    index: 0
 - assertVisible:
     id: "product-detail"
 - tapOn:
@@ -44,6 +50,7 @@ appId: host.exp.Exponent
 - tapOn:
     id: "contact-email"
 - inputText: "coupon-shopper@test-e2e.com"
+- hideKeyboard
 - tapOn:
     id: "contact-next"
 
@@ -51,27 +58,46 @@ appId: host.exp.Exponent
 - tapOn:
     id: "address-fullName"
 - inputText: "Asha Rao"
+# The +91 is fixed beside the field; only the ten digits are typed.
 - tapOn:
     id: "address-phone"
-- inputText: "+919876543210"
+- inputText: "9876543210"
 - tapOn:
     id: "address-line1"
 - inputText: "1 MG Road"
 - tapOn:
     id: "address-city"
 - inputText: "Bengaluru"
+# State is picked from a list (it decides CGST+SGST or IGST on the invoice).
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "address-state"
 - tapOn:
     id: "address-state"
-- inputText: "KA"
+- scrollUntilVisible:
+    element:
+      id: "address-state-option-29"
+- tapOn:
+    id: "address-state-option-29"
+# The picker leaves no keyboard open; hideKeyboard here would press Back.
+- scrollUntilVisible:
+    element:
+      id: "address-postalCode"
 - tapOn:
     id: "address-postalCode"
 - inputText: "560001"
+- hideKeyboard
 - tapOn:
     id: "address-next"
 
 # 5. Review step: no coupon yet, so no discount line.
 - assertVisible:
     id: "checkout-total"
+# The summary names what is being bought, not an id.
+- assertVisible:
+    id: "checkout-summary-item"
+- assertVisible: "Cpnmug Coffee Mug.*"
 - assertNotVisible:
     id: "checkout-discount"
 
@@ -79,6 +105,7 @@ appId: host.exp.Exponent
 - tapOn:
     id: "coupon-code"
 - inputText: "E2E-NO-SUCH-CODE"
+- hideKeyboard
 - tapOn:
     id: "coupon-apply"
 - assertVisible:
@@ -89,8 +116,18 @@ appId: host.exp.Exponent
 # 7. The real code applies, and the discount reaches the total and the button.
 - tapOn:
     id: "coupon-code"
+# A tap lands the cursor mid-code and erasing stops at the start, so clear
+# what is left after it with a second tap and erase.
+- eraseText
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "coupon-code"
+- tapOn:
+    id: "coupon-code"
 - eraseText
 - inputText: "e2e-save20"
+- hideKeyboard
 - tapOn:
     id: "coupon-apply"
 - assertVisible:

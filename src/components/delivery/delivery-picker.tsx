@@ -3,7 +3,6 @@ import {
   ActivityIndicator,
   Modal,
   Pressable,
-  ScrollView,
   Text,
   TextInput,
   View,
@@ -26,6 +25,7 @@ import { quoteEstimateLabel, quotePlaceLabel } from "../../lib/delivery-quote-te
 import { useDeliveryStore } from "../../lib/delivery-store";
 import { useSiteTheme } from "../../lib/site-theme-context";
 import { useAddresses } from "../../lib/use-addresses";
+import { KeyboardAwareScrollView } from "../ui/keyboard-aware-scroll-view";
 
 // How long a GPS fix gets before the last known position stands in.
 const LOCATION_FIX_TIMEOUT_MS = 8000;
@@ -203,7 +203,7 @@ export function DeliveryPicker() {
               </Pressable>
             </View>
 
-            <ScrollView
+            <KeyboardAwareScrollView
               contentContainerStyle={{ padding: 20, gap: 20 }}
               keyboardShouldPersistTaps="handled"
             >
@@ -340,7 +340,7 @@ export function DeliveryPicker() {
                   </View>
                 )}
               </View>
-            </ScrollView>
+            </KeyboardAwareScrollView>
           </View>
         </View>
       </Modal>
