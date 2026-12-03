@@ -1,4 +1,4 @@
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Linking, Pressable, ScrollView, Text, View } from "react-native";
 import { Link, type Href } from "expo-router";
 import { useMutation } from "@tanstack/react-query";
 
@@ -9,6 +9,10 @@ import { clearTokens, loadTokens } from "../../src/lib/token-storage";
 import { detachPushDevice } from "../../src/lib/push-registration";
 import { ReferralCard } from "../../src/components/account/referral-card";
 import { formatPhone } from "@geekbase-labs/shared-types";
+
+// Account deletion is handled by support; Google Play wants the path reachable
+// from inside the app, so this opens the website page that explains it.
+const WEBSITE_URL = process.env.EXPO_PUBLIC_WEBSITE_URL ?? "https://pimkart.com";
 
 const SECTIONS: { label: string; hint: string; href: Href; testID: string }[] = [
   {
@@ -120,6 +124,15 @@ export default function AccountScreen() {
         <Text className="font-semibold text-neutral-900">
           {logoutMutation.isPending ? "Logging out..." : "Log Out"}
         </Text>
+      </Pressable>
+
+      <Pressable
+        accessibilityRole="link"
+        testID="account-delete"
+        onPress={() => Linking.openURL(`${WEBSITE_URL}/delete-account`)}
+        className="items-center py-2"
+      >
+        <Text className="text-sm text-neutral-500 underline">Delete my account</Text>
       </Pressable>
     </ScrollView>
   );
