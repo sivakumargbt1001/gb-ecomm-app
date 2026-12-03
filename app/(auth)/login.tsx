@@ -42,7 +42,17 @@ export default function LoginScreen() {
 
   const loginEmailMutation = useMutation({
     mutationFn: loginWithEmail,
-    onSuccess: async ({ user, tokens }) => {
+    onSuccess: async (result, variables) => {
+      // An admin: the password was right and a code is in their inbox; the
+      // next screen trades it for the session.
+      if ("codeRequired" in result) {
+        router.push({
+          pathname: "/(auth)/admin-code",
+          params: { challengeId: result.challengeId, email: variables.email },
+        });
+        return;
+      }
+      const { user, tokens } = result;
       await saveTokens(tokens);
       setAuthToken(tokens.accessToken);
       setUser(user);

@@ -33,6 +33,13 @@ async function analyticsHeaders(): Promise<Record<string, string>> {
 
 type AuthApiResponse = { user: User } & AuthTokens;
 
+// An admin's correct password does not sign them in: the backend emails a
+// code and answers with the challenge that code belongs to.
+export interface AdminCodeChallenge {
+  codeRequired: true;
+  challengeId: string;
+}
+
 function splitAuthResponse(response: AuthApiResponse): AuthResult {
   const { user, accessToken, refreshToken } = response;
   return { user, tokens: { accessToken, refreshToken } };
@@ -42,13 +49,34 @@ export function signupWithEmail(data: SignupEmailInput): Promise<{ user: User }>
   return apiFetch<{ user: User }>("/api/auth/signup", { method: "POST", body: data });
 }
 
-export async function loginWithEmail(data: LoginEmailInput): Promise<AuthResult> {
-  const response = await apiFetch<AuthApiResponse>("/api/auth/login", {
+export async function loginWithEmail(
+  data: LoginEmailInput,
+): Promise<AuthResult | AdminCodeChallenge> {
+  const response = await apiFetch<AuthApiResponse | AdminCodeChallenge>("/api/auth/login", {
+    method: "POST",
+    body: data,
+    headers: await analyticsHeaders(),
+  });
+  if ("codeRequired" in response) {
+    return { codeRequired: true, challengeId: response.challengeId };
+  }
+  return splitAuthResponse(response);
+}
+
+export async function verifyAdminLoginCode(data: {
+  challengeId: string;
+  code: string;
+}): Promise<AuthResult> {
+  const response = await apiFetch<AuthApiResponse>("/api/auth/login/verify-code", {
     method: "POST",
     body: data,
     headers: await analyticsHeaders(),
   });
   return splitAuthResponse(response);
+}
+
+export function resendAdminLoginCode(data: { challengeId: string }): Promise<void> {
+  return apiFetch<void>("/api/auth/login/resend-code", { method: "POST", body: data });
 }
 
 export function requestOtp(data: RequestOtpInput): Promise<void> {

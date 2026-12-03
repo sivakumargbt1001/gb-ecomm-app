@@ -4,8 +4,10 @@ import {
   loginWithEmail,
   logout,
   requestOtp,
+  resendAdminLoginCode,
   resetPassword,
   signupWithEmail,
+  verifyAdminLoginCode,
   verifyOtp,
 } from "../auth-api";
 
@@ -56,6 +58,50 @@ describe("auth-api", () => {
       expect(result).toEqual({
         user,
         tokens: { accessToken: "access-1", refreshToken: "refresh-1" },
+      });
+    });
+  });
+
+  describe("admin sign-in code", () => {
+    it("hands back the challenge when an admin's password needs a code", async () => {
+      mockedApiFetch.mockResolvedValue({ codeRequired: true, challengeId: "chal-1" });
+
+      const result = await loginWithEmail({ email: "admin@b.com", password: "longenough1" });
+
+      expect(result).toEqual({ codeRequired: true, challengeId: "chal-1" });
+    });
+
+    it("trades the code for user + tokens at /api/auth/login/verify-code", async () => {
+      const user = { id: "a1" } as never;
+      mockedApiFetch.mockResolvedValue({
+        user,
+        accessToken: "access-a",
+        refreshToken: "refresh-a",
+      });
+
+      const result = await verifyAdminLoginCode({ challengeId: "chal-1", code: "123456" });
+
+      expect(mockedApiFetch).toHaveBeenCalledWith(
+        "/api/auth/login/verify-code",
+        expect.objectContaining({
+          method: "POST",
+          body: { challengeId: "chal-1", code: "123456" },
+        }),
+      );
+      expect(result).toEqual({
+        user,
+        tokens: { accessToken: "access-a", refreshToken: "refresh-a" },
+      });
+    });
+
+    it("asks for a fresh code at /api/auth/login/resend-code", async () => {
+      mockedApiFetch.mockResolvedValue(undefined);
+
+      await resendAdminLoginCode({ challengeId: "chal-1" });
+
+      expect(mockedApiFetch).toHaveBeenCalledWith("/api/auth/login/resend-code", {
+        method: "POST",
+        body: { challengeId: "chal-1" },
       });
     });
   });
