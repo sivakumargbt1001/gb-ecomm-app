@@ -215,11 +215,17 @@ export default function ProductDetailScreen() {
     <>
       <Stack.Screen options={{ headerShown: true, title: product.name }} />
       <KeyboardAwareScrollView className="flex-1 bg-white" testID="product-detail">
-        <Breadcrumbs
-          categoryId={product.categoryId}
-          categories={categoriesQuery.data ?? []}
-          current={product.name}
-        />
+        {/* The trail on the left, the product's share link on the right, as on the website. */}
+        <View className="flex-row items-center justify-between gap-2 pr-4">
+          <View className="flex-1">
+            <Breadcrumbs
+              categoryId={product.categoryId}
+              categories={categoriesQuery.data ?? []}
+              current={product.name}
+            />
+          </View>
+          <ShareProductButton slug={product.slug} productName={product.name} />
+        </View>
         <ProductGallery key={color ?? ""} images={galleryImages} />
 
         <View className="gap-6 p-5">
@@ -241,10 +247,7 @@ export default function ProductDetailScreen() {
               <Text className="flex-1 text-2xl font-semibold text-neutral-900">
                 {product.name}
               </Text>
-              <View className="flex-row items-center gap-2">
-                <ShareProductButton slug={product.slug} productName={product.name} />
-                <WishlistHeart productId={product.id} productName={product.name} />
-              </View>
+              <WishlistHeart productId={product.id} productName={product.name} />
             </View>
             <ProductRating summary={reviewSummary} />
             <View className="flex-row flex-wrap items-baseline gap-x-3">
