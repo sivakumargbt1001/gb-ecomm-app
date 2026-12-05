@@ -100,6 +100,10 @@ export function resetPassword(data: ResetPasswordInput): Promise<void> {
   return apiFetch<void>("/api/auth/reset-password", { method: "POST", body: data });
 }
 
+export function verifyEmail(token: string): Promise<void> {
+  return apiFetch<void>("/api/auth/verify-email", { method: "POST", body: { token } });
+}
+
 export function logout(data: RefreshTokenInput): Promise<void> {
   return apiFetch<void>("/api/auth/logout", { method: "POST", body: data });
 }

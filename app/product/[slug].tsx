@@ -28,6 +28,7 @@ import { Breadcrumbs } from "../../src/components/catalog/breadcrumbs";
 import { ProductRating } from "../../src/components/reviews/product-rating";
 import { ProductReviews } from "../../src/components/reviews/product-reviews";
 import { WishlistHeart } from "../../src/components/wishlist/wishlist-heart";
+import { ShareProductButton } from "../../src/components/catalog/share-product-button";
 import { OrdersPausedNote } from "../../src/components/cart/orders-paused-note";
 import {
   fetchCategories,
@@ -240,7 +241,10 @@ export default function ProductDetailScreen() {
               <Text className="flex-1 text-2xl font-semibold text-neutral-900">
                 {product.name}
               </Text>
-              <WishlistHeart productId={product.id} productName={product.name} />
+              <View className="flex-row items-center gap-2">
+                <ShareProductButton slug={product.slug} productName={product.name} />
+                <WishlistHeart productId={product.id} productName={product.name} />
+              </View>
             </View>
             <ProductRating summary={reviewSummary} />
             <View className="flex-row flex-wrap items-baseline gap-x-3">

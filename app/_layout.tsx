@@ -1,7 +1,7 @@
 import "../global.css";
 
 import { useEffect, useState } from "react";
-import { Stack } from "expo-router";
+import { Stack, useRootNavigationState, useRouter, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { KeyboardProvider } from "react-native-keyboard-controller";
@@ -11,6 +11,7 @@ import { RatePrompt } from "../src/components/rate-prompt";
 import { apiFetch, refreshSession, setAuthToken } from "../src/lib/api-client";
 import { installAppFont, useAppFonts } from "../src/lib/app-font";
 import { useAuthStore } from "../src/lib/auth-store";
+import { needsProfileSetup } from "../src/lib/profile-setup";
 import { SiteThemeProvider } from "../src/lib/site-theme-context";
 import { loadTokens } from "../src/lib/token-storage";
 import { usePushRegistration } from "../src/lib/use-push-registration";
@@ -19,6 +20,31 @@ installAppFont();
 
 function PushRegistrar() {
   usePushRegistration();
+  return null;
+}
+
+// A signed-in shopper who still owes their details (a phone-only account with no
+// email, or an email account with no verified phone) cannot use any screen
+// until they have given them. The tabs guard covers the storefront; this one
+// covers everything else, deep links to a product or an order included.
+function ProfileSetupGate() {
+  const user = useAuthStore((state) => state.user);
+  const router = useRouter();
+  const segments = useSegments();
+  const navigationReady = Boolean(useRootNavigationState()?.key);
+
+  const path: string[] = segments;
+  const first = path[0];
+  const second = path[1];
+  // The auth screens include the setup screen itself, and the links in the
+  // emails that complete it must work.
+  const exempt = first === "(auth)" || (first === "account" && second === "confirm-email");
+
+  useEffect(() => {
+    if (!navigationReady || !user || !needsProfileSetup(user) || exempt) return;
+    router.replace("/(auth)/complete-profile");
+  }, [navigationReady, user, exempt, router]);
+
   return null;
 }
 
@@ -86,6 +112,7 @@ export default function RootLayout() {
         <SiteThemeProvider>
           <AuthInitializer />
           <PushRegistrar />
+          <ProfileSetupGate />
           {/* Screens wait for the typeface so nothing is drawn in the
               fallback font and then re-laid out; the launch splash covers
               the wait. */}

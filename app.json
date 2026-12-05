@@ -32,7 +32,22 @@
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE"
       ],
-      "package": "com.pimkart.app"
+      "package": "com.pimkart.app",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            { "scheme": "https", "host": "pimkart.com", "pathPrefix": "/verify-email" },
+            { "scheme": "https", "host": "www.pimkart.com", "pathPrefix": "/verify-email" },
+            { "scheme": "https", "host": "pimkart.com", "pathPrefix": "/reset-password" },
+            { "scheme": "https", "host": "pimkart.com", "pathPrefix": "/account/confirm-email" },
+            { "scheme": "https", "host": "www.pimkart.com", "pathPrefix": "/reset-password" },
+            { "scheme": "https", "host": "www.pimkart.com", "pathPrefix": "/account/confirm-email" }
+          ],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"

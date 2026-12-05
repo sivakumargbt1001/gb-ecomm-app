@@ -8,6 +8,7 @@ import { AuthShell } from "../../src/components/auth/auth-shell";
 import { requestOtp, verifyOtp } from "../../src/lib/auth-api";
 import { setAuthToken } from "../../src/lib/api-client";
 import { useAuthStore } from "../../src/lib/auth-store";
+import { routeAfterLogin } from "../../src/lib/profile-setup";
 import { saveTokens } from "../../src/lib/token-storage";
 import {
   canResend,
@@ -57,7 +58,7 @@ export default function OtpVerifyScreen() {
       setAuthToken(tokens.accessToken);
       setUser(user);
       mergeGuestCart().catch(() => {});
-      router.replace("/(tabs)");
+      router.replace(routeAfterLogin(user));
     },
   });
 

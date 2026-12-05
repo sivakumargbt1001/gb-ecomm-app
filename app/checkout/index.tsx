@@ -204,7 +204,7 @@ export default function CheckoutScreen() {
                   email: savedContact!.contactEmail,
                   phone: savedContact!.contactPhone,
                 });
-                showConfirmation(result, outcome.paid);
+                showConfirmation(result, outcome.paid, outcome.paid ? undefined : outcome.message);
               } catch (err) {
                 if (isStaleCartError(err)) {
                   await refetch();
@@ -228,7 +228,7 @@ export default function CheckoutScreen() {
 
 // The order exists whether or not payment went through; an unpaid one can be
 // paid later from the confirmation screen or the orders tab.
-function showConfirmation(result: CheckoutResult, paid: boolean) {
+function showConfirmation(result: CheckoutResult, paid: boolean, message?: string) {
   router.replace({
     pathname: "/checkout/confirmation",
     params: {
@@ -236,6 +236,7 @@ function showConfirmation(result: CheckoutResult, paid: boolean) {
       total: String(result.order.totalInPaise),
       razorpayOrderId: result.razorpay?.orderId ?? "",
       paid: paid ? "1" : "0",
+      ...(message ? { message } : {}),
     },
   });
 }

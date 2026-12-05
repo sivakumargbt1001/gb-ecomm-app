@@ -34,6 +34,12 @@ const SECTIONS: { label: string; hint: string; href: Href; testID: string }[] = 
     testID: "account-security",
   },
   {
+    label: "Notifications",
+    hint: "Offers and sales, order updates",
+    href: "/account/notifications",
+    testID: "account-notifications",
+  },
+  {
     label: "Track your order",
     hint: "Order history and delivery status",
     href: "/(tabs)/orders",

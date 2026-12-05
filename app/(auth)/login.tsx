@@ -17,6 +17,7 @@ import { loginWithEmail, requestOtp } from "../../src/lib/auth-api";
 import { setAuthToken } from "../../src/lib/api-client";
 import { useAuthStore } from "../../src/lib/auth-store";
 import { useSiteTheme } from "../../src/lib/site-theme-context";
+import { routeAfterLogin } from "../../src/lib/profile-setup";
 import { saveTokens } from "../../src/lib/token-storage";
 import { mergeGuestCart } from "../../src/lib/cart-api";
 import { PhoneField } from "../../src/components/ui/phone-field";
@@ -57,7 +58,7 @@ export default function LoginScreen() {
       setAuthToken(tokens.accessToken);
       setUser(user);
       mergeGuestCart().catch(() => {});
-      router.replace("/(tabs)");
+      router.replace(routeAfterLogin(user));
     },
   });
 

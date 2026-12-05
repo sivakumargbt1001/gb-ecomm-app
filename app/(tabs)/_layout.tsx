@@ -1,10 +1,12 @@
 import type React from "react";
 import { type ColorValue, Image } from "react-native";
-import { Tabs } from "expo-router";
+import { Redirect, Tabs } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 
 import { SiteHeader } from "../../src/components/site-header";
 import { CatalogMenu } from "../../src/components/storefront/catalog-menu";
+import { useAuthStore } from "../../src/lib/auth-store";
+import { needsProfileSetup } from "../../src/lib/profile-setup";
 import { useCart } from "../../src/lib/use-cart";
 import { useSiteTheme } from "../../src/lib/site-theme-context";
 
@@ -40,6 +42,10 @@ function tabIcon(focusedName: IconName, name: IconName) {
 export default function TabsLayout() {
   const { count } = useCart();
   const theme = useSiteTheme();
+  const user = useAuthStore((state) => state.user);
+
+  // A session restored on launch must not skip the details step either.
+  if (user && needsProfileSetup(user)) return <Redirect href="/(auth)/complete-profile" />;
 
   return (
     <>
