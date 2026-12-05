@@ -2,13 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Animated, Easing, Image, Pressable, ScrollView, Text, View } from "react-native";
 import { Stack, router, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { awaitsPayment } from "@geekbase-labs/shared-types";
 
 import { OffersPrompt } from "../../src/components/offers-prompt";
 import { formatPaise } from "../../src/lib/catalog-api";
-import { getOrder, reorder } from "../../src/lib/order-api";
-import { orderKey, usePayOrder } from "../../src/lib/use-orders";
+import { getOrder } from "../../src/lib/order-api";
+import { orderKey, useBuyAgain, usePayOrder } from "../../src/lib/use-orders";
 import { useTrackEvent } from "../../src/lib/use-track-event";
 
 type Outcome = "paid" | "processing" | "delayed" | "failed";
@@ -146,10 +146,14 @@ export default function OrderConfirmationScreen() {
 
   // The cart was emptied when the order was placed; this puts its items back
   // so they can be changed, and the unpaid order simply expires.
-  const backToCart = useMutation({
-    mutationFn: () => reorder(orderId!),
-    onSettled: () => router.replace("/(tabs)/cart"),
-  });
+  // useBuyAgain also puts the refilled bag into the cart cache, so the Cart tab
+  // shows the items at once instead of its stale empty copy.
+  const buyAgain = useBuyAgain();
+  const backToCart = {
+    isPending: buyAgain.isPending,
+    mutate: () =>
+      buyAgain.mutate(orderId!, { onSettled: () => router.replace("/(tabs)/cart") }),
+  };
 
   const tone = TONE[outcome];
   const copy = COPY[outcome];
@@ -246,7 +250,12 @@ export default function OrderConfirmationScreen() {
 
           <View className="w-full gap-3 rounded-2xl bg-neutral-50 p-4">
             <Row label="Order ID" value={orderId ? `#${orderId.slice(0, 8)}` : "—"} />
-            {total ? <Row label="Amount" value={formatPaise(Number(total))} /> : null}
+            {order || total ? (
+              <Row
+                label="Amount"
+                value={formatPaise(order ? order.totalInPaise : Number(total))}
+              />
+            ) : null}
             {razorpayOrderId ? (
               <Row label="Payment ref" value={`${razorpayOrderId.slice(0, 16)}…`} />
             ) : null}

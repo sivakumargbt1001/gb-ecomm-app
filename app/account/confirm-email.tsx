@@ -24,11 +24,15 @@ function ConfirmEmail() {
   const [message, setMessage] = useState<string | null>(
     token ? null : "The confirmation link is missing its token.",
   );
-  const called = useRef(false);
+  // The token last checked: a second link opened while this screen is up
+  // brings a new token, and must be checked rather than show the old answer.
+  const checked = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!token || called.current) return;
-    called.current = true;
+    if (!token || checked.current === token) return;
+    checked.current = token;
+    setStatus("loading");
+    setMessage(null);
     confirmContactChange({ kind: "email", token })
       .then((user) => {
         setUser(user);
