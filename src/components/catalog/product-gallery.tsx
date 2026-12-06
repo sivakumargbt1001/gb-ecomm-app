@@ -41,7 +41,7 @@ export function ProductGallery({ images }: { images: ProductImage[] }) {
               accessibilityState={{ selected: index === active }}
               onPress={() => setActive(index)}
               className={`h-16 w-16 overflow-hidden rounded-lg border-2 ${
-                index === active ? "border-black" : "border-neutral-200"
+                index === active ? "border-orange-500" : "border-neutral-200"
               }`}
             >
               <Image source={{ uri: img.url }} className="h-full w-full" resizeMode="cover" />

@@ -286,7 +286,7 @@ export default function OrderConfirmationScreen() {
                 <Pressable
                   onPress={retry}
                   disabled={busy}
-                  className="w-full flex-row items-center justify-center gap-2 rounded-xl bg-black py-3.5 active:opacity-80 disabled:opacity-50"
+                  className="w-full flex-row items-center justify-center gap-2 rounded-xl bg-orange-500 py-3.5 active:opacity-80 disabled:opacity-50"
                   testID="retry-payment"
                 >
                   {payOrder.isPending ? (
@@ -325,7 +325,7 @@ export default function OrderConfirmationScreen() {
               ) : null}
               <Pressable
                 onPress={() => router.replace("/(tabs)")}
-                className="w-full items-center rounded-xl bg-black py-3.5 active:opacity-80"
+                className="w-full items-center rounded-xl bg-orange-500 py-3.5 active:opacity-80"
                 testID="continue-shopping"
               >
                 <Text className="font-semibold text-white">Continue Shopping</Text>

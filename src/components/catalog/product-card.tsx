@@ -33,7 +33,7 @@ export function ProductCard({
   return (
     <View
       testID="product-card"
-      className={`overflow-hidden rounded-lg border border-neutral-200 ${className}`}
+      className={`overflow-hidden rounded-2xl border border-neutral-100 bg-white shadow-sm ${className}`}
     >
       {/* A sibling of the Link, not a child: nesting it would make every tap on
           the heart navigate as well. */}
@@ -61,7 +61,7 @@ export function ProductCard({
               className="absolute bottom-2 left-2"
             />
           </View>
-          <View className="gap-1 p-2.5">
+          <View className="gap-1 px-3 pb-3 pt-2.5">
             {product.brand ? (
               <Text
                 numberOfLines={1}
@@ -70,12 +70,12 @@ export function ProductCard({
                 {product.brand}
               </Text>
             ) : null}
-            <Text numberOfLines={1} className="text-sm text-neutral-500">
+            <Text numberOfLines={1} className="text-[13px] text-neutral-500">
               {product.name}
             </Text>
             <ColorSwatches product={product} />
             <View className="flex-row flex-wrap items-baseline gap-x-2">
-              <Text className="text-base font-bold text-neutral-900">
+              <Text className="text-base font-extrabold text-neutral-900">
                 {formatPaise(priceInPaise)}
               </Text>
               {off !== null && mrpInPaise !== null ? (
@@ -86,7 +86,7 @@ export function ProductCard({
                   >
                     {formatPaise(mrpInPaise)}
                   </Text>
-                  <Text className="text-xs font-semibold text-emerald-600">({off}% OFF)</Text>
+                  <Text className="rounded bg-emerald-50 px-1.5 py-0.5 text-[11px] font-bold text-emerald-700">{off}% OFF</Text>
                 </>
               ) : null}
             </View>

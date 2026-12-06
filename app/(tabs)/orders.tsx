@@ -1,14 +1,16 @@
+import { GuestPrompt } from "../../src/components/account/guest-prompt";
 import { useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
+  Image,
   Pressable,
   ScrollView,
   Text,
   TextInput,
   View,
 } from "react-native";
-import { Link, router } from "expo-router";
+import { router } from "expo-router";
 import { awaitsPayment, refundNotice, type Order } from "@geekbase-labs/shared-types";
 
 import { formatPaise } from "../../src/lib/catalog-api";
@@ -31,26 +33,50 @@ function OrderRow({ order }: { order: Order }) {
   const ordersOpen = useOrdersOpen();
   const count = orderItemCount(order);
   const refund = refundNotice(order);
+  const thumbs = order.items.slice(0, 4);
 
   return (
     <View
-      className="border-b border-neutral-100 px-4 py-4"
+      className="mx-4 mb-3 rounded-2xl border border-neutral-100 bg-white p-4 shadow-sm"
       testID="order-row"
     >
       <Pressable onPress={() => router.push(`/order/${order.id}`)}>
+        <View className="flex-row gap-3">
+          <View className="h-20 w-20 overflow-hidden rounded-xl bg-neutral-100" testID="order-row-thumbs">
+            {thumbs[0]?.imageUrl ? (
+              <Image source={{ uri: thumbs[0].imageUrl }} className="h-full w-full" resizeMode="cover" />
+            ) : null}
+            {order.items.length > 1 ? (
+              <View className="absolute bottom-1 right-1 rounded-full bg-black/60 px-1.5 py-0.5">
+                <Text className="text-xs font-semibold text-white">+{order.items.length - 1}</Text>
+              </View>
+            ) : null}
+          </View>
+          <View className="flex-1">
         <View className="flex-row items-center justify-between">
           <Text className="text-base font-medium text-neutral-900">
-            Order #{order.id.slice(0, 8)}
+            #{order.id.slice(0, 8)}
           </Text>
           <Text className="text-base font-semibold text-neutral-900">
             {formatPaise(order.totalInPaise)}
           </Text>
         </View>
-        <Text className="mt-1 text-sm text-neutral-500">
+        <Text className="mt-0.5 text-sm text-neutral-800" numberOfLines={1}>
+          {order.items[0]?.name}
+        </Text>
+        <Text className="mt-0.5 text-sm text-neutral-500">
           {formatOrderDate(order.createdAt)} · {count}{" "}
           {count === 1 ? "item" : "items"}
         </Text>
-        <Text className="mt-1 text-sm font-medium text-neutral-700">
+        <Text
+          className={`mt-2 self-start rounded-full px-3 py-1 text-xs font-bold ${
+            order.status === "delivered"
+              ? "bg-emerald-50 text-emerald-700"
+              : order.status === "cancelled"
+                ? "bg-neutral-100 text-neutral-600"
+                : "bg-orange-50 text-orange-700"
+          }`}
+        >
           {orderStatusLabel(order.status)}
         </Text>
         {refund ? (
@@ -58,6 +84,8 @@ function OrderRow({ order }: { order: Order }) {
             {refund.title}
           </Text>
         ) : null}
+          </View>
+        </View>
       </Pressable>
 
       {awaitsPayment(order) ? (
@@ -75,7 +103,7 @@ function OrderRow({ order }: { order: Order }) {
               })
             }
             disabled={buyAgain.isPending}
-            className="rounded-lg border border-neutral-300 px-4 py-2"
+            className="rounded-xl border border-neutral-200 px-4 py-2.5"
             testID="buy-again"
           >
             <Text className="text-sm font-medium text-neutral-800">
@@ -85,7 +113,7 @@ function OrderRow({ order }: { order: Order }) {
         ) : null}
         <Pressable
           onPress={() => router.push(`/order/${order.id}`)}
-          className="rounded-lg bg-black px-4 py-2"
+          className="rounded-xl bg-orange-500 px-4 py-2.5"
           testID="view-order"
         >
           <Text className="text-sm font-semibold text-white">View order</Text>
@@ -118,19 +146,12 @@ export default function OrdersScreen() {
 
   if (!user) {
     return (
-      <View className="flex-1 items-center justify-center bg-white px-6">
-        <Text className="text-lg font-semibold text-neutral-900">
-          Sign in to see your orders
-        </Text>
-        <Text className="mt-1 text-center text-sm text-neutral-500">
-          Your order history and delivery tracking live here.
-        </Text>
-        <Link href="/(auth)/login" asChild>
-          <Pressable className="mt-6 rounded-lg bg-black px-8 py-3">
-            <Text className="font-semibold text-white">Log In</Text>
-          </Pressable>
-        </Link>
-      </View>
+      <GuestPrompt
+        icon="receipt-outline"
+        title="Sign in to see your orders"
+        message="Your order history and delivery tracking live here."
+        perks={["Track every parcel live", "Cancel, return or reorder in a tap"]}
+      />
     );
   }
 
@@ -163,7 +184,7 @@ export default function OrdersScreen() {
         </Text>
         <Pressable
           onPress={() => router.navigate("/(tabs)")}
-          className="mt-6 rounded-lg bg-black px-8 py-3"
+          className="mt-6 rounded-lg bg-orange-500 px-8 py-3"
         >
           <Text className="font-semibold text-white">Browse Products</Text>
         </Pressable>
@@ -193,7 +214,7 @@ export default function OrdersScreen() {
                 autoCapitalize="none"
                 autoCorrect={false}
                 returnKeyType="search"
-                className="h-10 rounded-lg border border-neutral-300 px-3 text-sm text-neutral-900"
+                className="h-11 rounded-xl border border-neutral-200 bg-neutral-50 px-3 text-sm text-neutral-900"
                 testID="orders-search"
               />
               <ScrollView horizontal showsHorizontalScrollIndicator={false}>
@@ -203,7 +224,7 @@ export default function OrdersScreen() {
                       key={f.value}
                       onPress={() => setFilter(f.value)}
                       className={`rounded-full border px-4 py-1.5 ${
-                        filter === f.value ? "border-black bg-black" : "border-neutral-300"
+                        filter === f.value ? "border-orange-500 bg-orange-500" : "border-neutral-300"
                       }`}
                     >
                       <Text

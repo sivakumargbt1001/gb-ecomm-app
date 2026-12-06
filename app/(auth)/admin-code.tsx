@@ -98,7 +98,7 @@ export default function AdminCodeScreen() {
       <Pressable
         onPress={() => verifyMutation.mutate({ challengeId, code })}
         disabled={verifyMutation.isPending || code.length !== 6 || expired}
-        className="items-center rounded-lg bg-black py-3 disabled:opacity-50"
+        className="items-center rounded-lg bg-orange-500 py-3 disabled:opacity-50"
         testID="admin-code-submit"
       >
         <Text className="font-semibold text-white">

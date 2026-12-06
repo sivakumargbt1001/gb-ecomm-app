@@ -66,7 +66,7 @@ export function VariantPicker({
                     if (next) onSelect(next.id);
                   }}
                   className={`w-24 overflow-hidden rounded-lg border ${
-                    active ? "border-2 border-black" : "border-neutral-300"
+                    active ? "border-2 border-orange-500" : "border-neutral-300"
                   } ${summary.inStock ? "" : "opacity-60"}`}
                 >
                   <View className="h-24 w-full items-center justify-center bg-neutral-100">
@@ -118,7 +118,7 @@ export function VariantPicker({
                   onPress={() => variant && onSelect(variant.id)}
                   className={`min-w-[56px] items-center rounded-lg border px-3 py-2 ${
                     active
-                      ? "border-2 border-black bg-neutral-100"
+                      ? "border-2 border-orange-500 bg-neutral-100"
                       : available
                         ? "border-neutral-300"
                         : "border-neutral-200"

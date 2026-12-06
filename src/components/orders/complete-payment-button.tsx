@@ -27,7 +27,7 @@ export function CompletePaymentButton({ order }: { order: Order }) {
         onPress={() => pay.mutate(order)}
         disabled={pay.isPending}
         accessibilityRole="button"
-        className="items-center rounded-lg bg-black px-4 py-2"
+        className="items-center rounded-lg bg-orange-500 px-4 py-2"
         testID="complete-payment"
       >
         <Text className="text-sm font-semibold text-white">

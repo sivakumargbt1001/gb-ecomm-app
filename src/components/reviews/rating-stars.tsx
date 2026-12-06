@@ -16,7 +16,7 @@ export function RatingStars({
     <Text
       accessibilityElementsHidden
       importantForAccessibility="no"
-      className={className ?? "text-base"}
+      className={className ?? "text-base text-amber-500"}
     >
       {Array.from({ length: RATING_MAX }, (_, index) =>
         index < filled ? "★" : "☆",

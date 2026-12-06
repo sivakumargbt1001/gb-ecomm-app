@@ -1,5 +1,6 @@
+import { GuestPrompt } from "../../src/components/account/guest-prompt";
 import { ActivityIndicator, FlatList, Image, Pressable, Text, View } from "react-native";
-import { Link, router } from "expo-router";
+import { router } from "expo-router";
 import type { WishlistItem } from "@geekbase-labs/shared-types";
 
 import { OrdersPausedNote } from "../../src/components/cart/orders-paused-note";
@@ -70,7 +71,7 @@ function WishlistRow({ item }: { item: WishlistItem }) {
           <Pressable
             onPress={() => router.push(`/product/${product.slug}`)}
             testID="wishlist-choose"
-            className="flex-1 items-center rounded-lg bg-black py-2.5"
+            className="flex-1 items-center rounded-lg bg-orange-500 py-2.5"
           >
             <Text className="text-sm font-semibold text-white">Choose options & buy</Text>
           </Pressable>
@@ -88,7 +89,7 @@ function WishlistRow({ item }: { item: WishlistItem }) {
               onPress={() => addToBag(true)}
               disabled={add.isPending}
               testID="wishlist-buy"
-              className="flex-1 items-center rounded-lg bg-black py-2.5 disabled:opacity-50"
+              className="flex-1 items-center rounded-lg bg-orange-500 py-2.5 disabled:opacity-50"
             >
               <Text className="text-sm font-semibold text-white">Buy now</Text>
             </Pressable>
@@ -116,17 +117,12 @@ export default function WishlistScreen() {
 
   if (!user) {
     return (
-      <View className="flex-1 items-center justify-center bg-white px-6">
-        <Text className="text-lg font-semibold text-neutral-900">Sign in to see your wishlist</Text>
-        <Text className="mt-1 text-center text-sm text-neutral-500">
-          Products you save are kept here across your devices.
-        </Text>
-        <Link href="/(auth)/login" asChild>
-          <Pressable className="mt-6 rounded-lg bg-black px-8 py-3">
-            <Text className="font-semibold text-white">Log In</Text>
-          </Pressable>
-        </Link>
-      </View>
+      <GuestPrompt
+        icon="heart-outline"
+        title="Sign in to see your wishlist"
+        message="Products you save are kept here across your devices."
+        perks={["Save favourites for later", "Get notified when prices drop"]}
+      />
     );
   }
 

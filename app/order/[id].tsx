@@ -44,7 +44,7 @@ function TimelineRow({ step }: { step: TimelineStep }) {
             ? "h-6 w-6 rounded-full border border-neutral-300"
             : cancelled
               ? "h-6 w-6 rounded-full bg-red-600"
-              : "h-6 w-6 rounded-full bg-black"
+              : "h-6 w-6 rounded-full bg-orange-500"
         }
       />
       <Text
@@ -124,7 +124,7 @@ export default function OrderDetailScreen() {
         </Text>
         <Pressable
           onPress={() => router.navigate("/(tabs)/orders")}
-          className="mt-6 rounded-lg bg-black px-8 py-3"
+          className="mt-6 rounded-lg bg-orange-500 px-8 py-3"
         >
           <Text className="font-semibold text-white">Back to orders</Text>
         </Pressable>
@@ -137,16 +137,16 @@ export default function OrderDetailScreen() {
   const refund = refundNotice(order);
 
   return (
-    <ScrollView className="flex-1 bg-white" testID="order-detail">
+    <ScrollView className="flex-1 bg-neutral-50" testID="order-detail">
       <Stack.Screen
         options={{ headerShown: true, title: `Order #${order.id.slice(0, 8)}` }}
       />
 
-      <View className="px-4 py-4">
-        <Text className="text-sm text-neutral-500">
+      <View className="mx-4 mb-3 mt-4 rounded-2xl bg-[#14213d] p-4">
+        <Text className="text-sm text-orange-200">
           Placed {formatOrderDate(order.createdAt)}
         </Text>
-        <Text className="mt-1 text-lg font-semibold text-neutral-900">
+        <Text className="mt-1 text-xl font-extrabold text-white">
           {orderStatusLabel(order.status)}
         </Text>
       </View>
@@ -178,7 +178,7 @@ export default function OrderDetailScreen() {
         </View>
       ) : null}
 
-      <View className="border-t border-neutral-100 px-4 py-4" testID="order-timeline">
+      <View className="mx-4 mb-3 rounded-2xl bg-white p-4 shadow-sm" testID="order-timeline">
         {orderTimeline(order.status).map((step) => (
           <TimelineRow key={step.status} step={step} />
         ))}
@@ -192,7 +192,7 @@ export default function OrderDetailScreen() {
           new ones name Delhivery with no link, and track above instead. */}
       {order.trackingLink ? (
         <View
-          className="border-t border-neutral-100 px-4 py-4"
+          className="mx-4 mb-3 rounded-2xl bg-white p-4 shadow-sm"
           testID="order-tracking"
         >
           <Text className="text-base font-semibold text-neutral-900">Shipment</Text>
@@ -215,7 +215,7 @@ export default function OrderDetailScreen() {
         </View>
       ) : null}
 
-      <View className="border-t border-neutral-100 px-4 py-4">
+      <View className="mx-4 mb-3 rounded-2xl bg-white p-4 shadow-sm">
         <Text className="mb-2 text-base font-semibold text-neutral-900">Items</Text>
         {order.items.map((item) => (
           <LineItem
@@ -253,7 +253,7 @@ export default function OrderDetailScreen() {
         </Text>
       </View>
 
-      <View className="border-t border-neutral-100 px-4 py-4">
+      <View className="mx-4 mb-3 rounded-2xl bg-white p-4 shadow-sm">
         <Text className="mb-2 text-base font-semibold text-neutral-900">
           Shipping to
         </Text>
@@ -283,7 +283,7 @@ export default function OrderDetailScreen() {
               })
             }
             disabled={buyAgain.isPending}
-            className="items-center rounded-lg bg-black py-4"
+            className="items-center rounded-lg bg-orange-500 py-4"
             testID="buy-again"
           >
             <Text className="text-base font-semibold text-white">

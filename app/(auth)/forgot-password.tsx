@@ -31,7 +31,7 @@ export default function ForgotPasswordScreen() {
           password.
         </Text>
         <Link href="/(auth)/login" asChild>
-          <Pressable className="mt-2 items-center rounded-lg bg-black py-3">
+          <Pressable className="mt-2 items-center rounded-lg bg-orange-500 py-3">
             <Text className="font-semibold text-white">Return to Login</Text>
           </Pressable>
         </Link>
@@ -81,7 +81,7 @@ export default function ForgotPasswordScreen() {
       <Pressable
         onPress={form.handleSubmit((data) => mutation.mutate(data))}
         disabled={mutation.isPending}
-        className="items-center rounded-lg bg-black py-3 disabled:opacity-50"
+        className="items-center rounded-lg bg-orange-500 py-3 disabled:opacity-50"
       >
         <Text className="font-semibold text-white">
           {mutation.isPending ? "Sending link..." : "Send Reset Link"}

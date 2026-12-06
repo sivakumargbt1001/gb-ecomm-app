@@ -10,6 +10,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ProductCard } from "../../src/components/catalog/product-card";
 import { DeliveryPicker } from "../../src/components/delivery/delivery-picker";
 import { SORTS } from "../../src/components/storefront/catalog-menu";
+import { PickedForYou } from "../../src/components/storefront/picked-for-you";
 import { PromoBannerRail } from "../../src/components/storefront/promo-banner-rail";
 import { RecentlyViewed } from "../../src/components/catalog/recently-viewed";
 import { fetchCategories } from "../../src/lib/catalog-api";
@@ -41,7 +42,7 @@ export default function CatalogScreen() {
       {theme.announcement ? (
         <Text
           testID="header-announcement"
-          className="bg-neutral-900 px-4 py-2 text-center text-xs tracking-wide text-white"
+          className="bg-[#14213d] px-4 py-2 text-center text-xs font-medium tracking-wide text-orange-200"
         >
           {theme.announcement}
         </Text>
@@ -56,9 +57,9 @@ export default function CatalogScreen() {
         onPress={openMenu}
         accessibilityRole="button"
         accessibilityLabel="Open menu"
-        className="flex-row items-center justify-between border-b border-neutral-100 px-4 py-2.5"
+        className="flex-row items-center justify-between px-4 py-3"
       >
-        <Text className="text-sm font-medium text-neutral-900" numberOfLines={1}>
+        <Text className="text-lg font-extrabold text-[#14213d]" numberOfLines={1}>
           {selectedCategory?.name ?? "All products"}
           {narrowed > 0 ? (
             <Text testID="catalog-narrowing-count" className="text-neutral-500">
@@ -66,8 +67,8 @@ export default function CatalogScreen() {
             </Text>
           ) : null}
         </Text>
-        <Text className="text-xs text-neutral-500">
-          {SORTS.find((option) => option.value === sort)?.label}
+        <Text className="rounded-full bg-orange-50 px-3 py-1 text-xs font-semibold text-orange-600">
+          {SORTS.find((option) => option.value === sort)?.label} ▾
         </Text>
       </Pressable>
 
@@ -83,7 +84,7 @@ export default function CatalogScreen() {
 
       {productsQuery.isLoading ? (
         <View className="flex-1 items-center justify-center">
-          <ActivityIndicator />
+          <ActivityIndicator color="#f97316" />
         </View>
       ) : productsQuery.isError ? (
         <View className="flex-1 items-center justify-center px-6">
@@ -97,7 +98,12 @@ export default function CatalogScreen() {
           data={productsQuery.data?.items ?? []}
           keyExtractor={(item) => item.id}
           numColumns={2}
-          ListHeaderComponent={<PromoBannerRail />}
+          ListHeaderComponent={
+            <>
+              <PromoBannerRail />
+              {narrowed === 0 && !categorySlug ? <PickedForYou /> : null}
+            </>
+          }
           ListFooterComponent={<RecentlyViewed />}
           contentContainerStyle={{ gap: 16, padding: 16 }}
           columnWrapperStyle={{ gap: 16 }}

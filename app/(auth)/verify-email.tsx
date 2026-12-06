@@ -57,7 +57,7 @@ export default function VerifyEmailScreen() {
       </Text>
       <Pressable
         onPress={() => router.replace("/(auth)/login")}
-        className="mt-2 items-center rounded-lg bg-black py-3"
+        className="mt-2 items-center rounded-lg bg-orange-500 py-3"
       >
         <Text className="font-semibold text-white">{ok ? "Go to Login" : "Return to Login"}</Text>
       </Pressable>

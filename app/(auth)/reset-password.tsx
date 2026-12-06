@@ -31,7 +31,7 @@ export default function ResetPasswordScreen() {
           This password reset link is missing or invalid. Please request a new one.
         </Text>
         <Link href="/(auth)/forgot-password" asChild>
-          <Pressable className="mt-2 items-center rounded-lg bg-black py-3">
+          <Pressable className="mt-2 items-center rounded-lg bg-orange-500 py-3">
             <Text className="font-semibold text-white">Request New Link</Text>
           </Pressable>
         </Link>
@@ -48,7 +48,7 @@ export default function ResetPasswordScreen() {
         </Text>
         <Pressable
           onPress={() => router.replace("/(auth)/login")}
-          className="mt-2 items-center rounded-lg bg-black py-3"
+          className="mt-2 items-center rounded-lg bg-orange-500 py-3"
         >
           <Text className="font-semibold text-white">Go to Login</Text>
         </Pressable>
@@ -98,7 +98,7 @@ export default function ResetPasswordScreen() {
       <Pressable
         onPress={form.handleSubmit((data) => mutation.mutate(data))}
         disabled={mutation.isPending}
-        className="items-center rounded-lg bg-black py-3 disabled:opacity-50"
+        className="items-center rounded-lg bg-orange-500 py-3 disabled:opacity-50"
       >
         <Text className="font-semibold text-white">
           {mutation.isPending ? "Resetting..." : "Reset Password"}

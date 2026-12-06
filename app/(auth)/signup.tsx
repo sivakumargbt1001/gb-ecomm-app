@@ -99,7 +99,7 @@ export default function SignupScreen() {
           inbox and tap the link to activate your account.
         </Text>
         <Link href="/(auth)/login" asChild>
-          <Pressable className="mt-2 items-center rounded-lg bg-black py-3">
+          <Pressable className="mt-2 items-center rounded-lg bg-orange-500 py-3">
             <Text className="font-semibold text-white">Go to Login</Text>
           </Pressable>
         </Link>
@@ -226,7 +226,7 @@ export default function SignupScreen() {
             )}
             disabled={signupEmailMutation.isPending}
             testID="signup-submit"
-            className="items-center rounded-lg bg-black py-3 disabled:opacity-50"
+            className="items-center rounded-lg bg-orange-500 py-3 disabled:opacity-50"
           >
             <Text className="font-semibold text-white">
               {signupEmailMutation.isPending ? "Creating account..." : "Sign Up with Email"}
@@ -276,7 +276,7 @@ export default function SignupScreen() {
               ),
             )}
             disabled={requestOtpMutation.isPending}
-            className="items-center rounded-lg bg-black py-3 disabled:opacity-50"
+            className="items-center rounded-lg bg-orange-500 py-3 disabled:opacity-50"
           >
             <Text className="font-semibold text-white">
               {requestOtpMutation.isPending ? "Sending OTP..." : "Send OTP on WhatsApp"}

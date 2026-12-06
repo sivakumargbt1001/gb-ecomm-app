@@ -25,17 +25,20 @@ export function ReferralCard() {
   return (
     <View
       testID="referral-card"
-      className="w-full gap-3 rounded-xl border border-neutral-200 p-4"
+      className="w-full gap-3 rounded-3xl border border-orange-100 bg-orange-50 p-5"
     >
-      <Text className="text-sm font-semibold text-neutral-800">Invite a friend</Text>
-      <Text testID="referral-reward" className="text-xs text-neutral-500">
+      <Text className="text-lg font-extrabold text-[#14213d]">Invite a friend</Text>
+      <Text testID="referral-reward" className="text-sm leading-5 text-neutral-600">
         Your friend gets a discount on their first order, and you get{" "}
         {summary.referrerRewardPoints} points once they&apos;ve paid for it.
       </Text>
 
       {summary.shareUrl ? (
         <>
-          <Text testID="referral-code" className="text-lg font-semibold">
+          <Text
+            testID="referral-code"
+            className="self-start rounded-xl border border-dashed border-orange-400 bg-white px-4 py-2 text-lg font-extrabold tracking-widest text-orange-600"
+          >
             {summary.code}
           </Text>
           <View className="flex-row gap-6">
@@ -55,7 +58,7 @@ export function ReferralCard() {
           <Pressable
             testID="referral-share"
             onPress={share}
-            className="items-center rounded-lg py-3"
+            className="items-center rounded-xl py-3.5"
             style={{ backgroundColor: theme.colors.primary }}
           >
             <Text className="font-semibold text-white">Share your link</Text>

@@ -55,7 +55,7 @@ export function OptionField({
               onPress={() => onChangeValue(choice)}
               className={`rounded-full border px-3 py-1 ${
                 value === choice
-                  ? "border-black bg-black"
+                  ? "border-orange-500 bg-orange-500"
                   : "border-neutral-300"
               }`}
             >

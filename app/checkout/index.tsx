@@ -95,7 +95,7 @@ export default function CheckoutScreen() {
           <OrdersPausedNote className="text-center" />
           <Pressable
             onPress={() => router.replace("/(tabs)")}
-            className="mt-6 rounded-lg bg-black px-8 py-3"
+            className="mt-6 rounded-lg bg-orange-500 px-8 py-3"
           >
             <Text className="font-semibold text-white">Continue browsing</Text>
           </Pressable>
@@ -114,7 +114,7 @@ export default function CheckoutScreen() {
           </Text>
           <Pressable
             onPress={() => router.replace("/(tabs)")}
-            className="mt-6 rounded-lg bg-black px-8 py-3"
+            className="mt-6 rounded-lg bg-orange-500 px-8 py-3"
           >
             <Text className="font-semibold text-white">Browse Products</Text>
           </Pressable>
@@ -331,7 +331,7 @@ function ContactStep({
 
       <Pressable
         onPress={form.handleSubmit((data) => onNext(toCartContact(data)))}
-        className="items-center rounded-lg bg-black py-4"
+        className="items-center rounded-lg bg-orange-500 py-4"
         testID="contact-next"
       >
         <Text className="text-base font-semibold text-white">
@@ -501,7 +501,7 @@ function AddressStep({
               accessibilityState={{ checked: active }}
               onPress={() => setSelectedId(address.id)}
               className={`rounded-xl border p-4 ${
-                active ? "border-black" : "border-neutral-200"
+                active ? "border-orange-500" : "border-neutral-200"
               }`}
             >
               <View className="flex-row items-center gap-2">
@@ -556,7 +556,7 @@ function AddressStep({
                 ? onNext(toAddressForm(chosen), chosen.id)
                 : editSaved(chosen)
             }
-            className="flex-1 items-center rounded-lg bg-black py-4"
+            className="flex-1 items-center rounded-lg bg-orange-500 py-4"
             testID="use-saved-address"
           >
             <Text className="text-base font-semibold text-white">Deliver here</Text>
@@ -642,7 +642,7 @@ function AddressStep({
         <Pressable
           onPress={submitNew}
           disabled={create.isPending || update.isPending}
-          className="flex-1 items-center rounded-lg bg-black py-4"
+          className="flex-1 items-center rounded-lg bg-orange-500 py-4"
           testID="address-next"
         >
           <Text className="text-base font-semibold text-white">
@@ -826,7 +826,7 @@ function ReviewStep({
         <Pressable
           onPress={onPay}
           disabled={isLoading}
-          className="flex-1 items-center rounded-lg bg-black py-4 disabled:opacity-50"
+          className="flex-1 items-center rounded-lg bg-orange-500 py-4 disabled:opacity-50"
           testID="pay-button"
         >
           {isLoading ? (

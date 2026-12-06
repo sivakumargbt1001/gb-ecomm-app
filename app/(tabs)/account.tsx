@@ -1,4 +1,6 @@
+import { GuestPrompt } from "../../src/components/account/guest-prompt";
 import { Linking, Pressable, ScrollView, Text, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { Link, type Href } from "expo-router";
 import { useMutation } from "@tanstack/react-query";
 
@@ -14,48 +16,64 @@ import { formatPhone } from "@geekbase-labs/shared-types";
 // from inside the app, so this opens the website page that explains it.
 const WEBSITE_URL = process.env.EXPO_PUBLIC_WEBSITE_URL ?? "https://pimkart.com";
 
-const SECTIONS: { label: string; hint: string; href: Href; testID: string }[] = [
+type IconName = keyof typeof Ionicons.glyphMap;
+
+const SECTIONS: { label: string; hint: string; href: Href; testID: string; icon: IconName }[] = [
   {
     label: "Profile",
     hint: "Your name, email and mobile number",
     href: "/account/profile",
     testID: "account-profile",
+    icon: "person-outline",
   },
   {
     label: "Addresses",
     hint: "Where your orders are delivered",
     href: "/account/addresses",
     testID: "account-addresses",
+    icon: "location-outline",
   },
   {
     label: "Security",
     hint: "Password and sign-in",
     href: "/account/security",
     testID: "account-security",
+    icon: "shield-checkmark-outline",
   },
   {
     label: "Notifications",
     hint: "Offers and sales, order updates",
     href: "/account/notifications",
     testID: "account-notifications",
+    icon: "notifications-outline",
+  },
+  {
+    label: "Your interests",
+    hint: "What you like, so we show it first",
+    href: "/onboarding",
+    testID: "account-interests",
+    icon: "sparkles-outline",
   },
   {
     label: "Track your order",
     hint: "Order history and delivery status",
     href: "/(tabs)/orders",
     testID: "track-order-link",
+    icon: "cube-outline",
   },
   {
     label: "Wishlist",
     hint: "Products you have saved",
     href: "/(tabs)/wishlist",
     testID: "account-wishlist",
+    icon: "heart-outline",
   },
   {
     label: "My reviews",
     hint: "What you have rated and written",
     href: "/account/reviews",
     testID: "account-reviews",
+    icon: "star-outline",
   },
 ];
 
@@ -83,14 +101,12 @@ export default function AccountScreen() {
 
   if (!user) {
     return (
-      <View className="flex-1 items-center justify-center space-y-4 bg-white p-6">
-        <Text className="text-lg font-semibold">You&apos;re not logged in</Text>
-        <Link href="/(auth)/login" asChild>
-          <Pressable className="rounded-lg bg-black px-6 py-3">
-            <Text className="font-semibold text-white">Log In</Text>
-          </Pressable>
-        </Link>
-      </View>
+      <GuestPrompt
+        icon="person-outline"
+        title="Welcome to PimKart"
+        message="Log in to manage your orders, addresses and rewards."
+        perks={["Earn points on every order", "Faster checkout with saved addresses"]}
+      />
     );
   }
 
@@ -98,29 +114,41 @@ export default function AccountScreen() {
 
   return (
     <ScrollView className="flex-1 bg-white" contentContainerStyle={{ padding: 20, gap: 16 }}>
-      <View className="gap-1">
-        <Text className="text-2xl font-bold text-neutral-900" testID="account-greeting">
-          {greeting}
-        </Text>
-        {user.name ? (
-          <Text className="text-sm text-neutral-500">{user.email ?? formatPhone(user.phone)}</Text>
-        ) : null}
+      <View className="flex-row items-center gap-4 rounded-3xl bg-[#14213d] p-5">
+        <View className="h-14 w-14 items-center justify-center rounded-full bg-orange-500">
+          <Text className="text-xl font-extrabold text-white">
+            {(user.name ?? user.email ?? "?").trim().charAt(0).toUpperCase()}
+          </Text>
+        </View>
+        <View className="flex-1 gap-0.5">
+          <Text className="text-xl font-bold text-white" testID="account-greeting" numberOfLines={1}>
+            {greeting}
+          </Text>
+          {user.name ? (
+            <Text className="text-sm text-orange-200" numberOfLines={1}>
+              {user.email ?? formatPhone(user.phone)}
+            </Text>
+          ) : null}
+        </View>
       </View>
 
-      <View className="overflow-hidden rounded-xl border border-neutral-200">
+      <View className="overflow-hidden rounded-2xl border border-neutral-100 bg-white shadow-sm">
         {SECTIONS.map((section, index) => (
           <Link key={section.testID} href={section.href} asChild>
             <Pressable
               testID={section.testID}
-              className={`flex-row items-center justify-between px-4 py-3 ${
+              className={`flex-row items-center gap-3 px-4 py-3.5 active:bg-neutral-50 ${
                 index > 0 ? "border-t border-neutral-100" : ""
               }`}
             >
+              <View className="h-10 w-10 items-center justify-center rounded-full bg-orange-50">
+                <Ionicons name={section.icon} size={20} color="#ea580c" />
+              </View>
               <View className="flex-1 gap-0.5">
-                <Text className="text-base font-medium text-neutral-900">{section.label}</Text>
+                <Text className="text-base font-semibold text-neutral-900">{section.label}</Text>
                 <Text className="text-xs text-neutral-500">{section.hint}</Text>
               </View>
-              <Text className="text-neutral-400">›</Text>
+              <Ionicons name="chevron-forward" size={18} color="#a3a3a3" />
             </Pressable>
           </Link>
         ))}
@@ -131,9 +159,10 @@ export default function AccountScreen() {
       <Pressable
         onPress={() => logoutMutation.mutate()}
         disabled={logoutMutation.isPending}
-        className="items-center rounded-lg border border-neutral-300 py-3 disabled:opacity-50"
+        className="flex-row items-center justify-center gap-2 rounded-xl border border-neutral-200 py-3.5 disabled:opacity-50"
       >
-        <Text className="font-semibold text-neutral-900">
+        <Ionicons name="log-out-outline" size={18} color="#14213d" />
+        <Text className="font-semibold text-[#14213d]">
           {logoutMutation.isPending ? "Logging out..." : "Log Out"}
         </Text>
       </Pressable>

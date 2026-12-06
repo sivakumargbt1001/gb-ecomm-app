@@ -46,6 +46,7 @@ import { useProductReviews } from "../../src/lib/use-reviews";
 import { useOrdersOpen, useSiteTheme } from "../../src/lib/site-theme-context";
 import { uploadOptionFile } from "../../src/lib/cart-api";
 import { KeyboardAwareScrollView } from "../../src/components/ui/keyboard-aware-scroll-view";
+import { ExpandableText } from "../../src/components/catalog/expandable-text";
 
 export default function ProductDetailScreen() {
   // `color` comes from a card's colour swatch, so the screen opens on it.
@@ -323,7 +324,7 @@ export default function ProductDetailScreen() {
                       }}
                       className={`rounded-lg border px-3 py-1.5 ${
                         isSelected
-                          ? "border-black bg-black"
+                          ? "border-orange-500 bg-orange-500"
                           : outOfStock
                             ? "border-neutral-200"
                             : "border-neutral-300"
@@ -426,7 +427,7 @@ export default function ProductDetailScreen() {
           ) : null}
 
           <View testID="trust-strip" className="flex-row flex-wrap gap-x-5 gap-y-1">
-            {["7-day easy returns", "Secure online payment"].map((item) => (
+            {[product.returnable !== false ? "7-day easy returns" : "No returns on this item", "Secure online payment"].map((item) => (
               <Text key={item} className="text-sm text-neutral-500">
                 <Text className="text-emerald-600">✓ </Text>
                 {item}
@@ -442,7 +443,7 @@ export default function ProductDetailScreen() {
               className="gap-2 rounded-xl border border-neutral-200 p-4"
             >
               <Text className="text-lg font-semibold text-neutral-900">Product details</Text>
-              <Text className="text-sm leading-5 text-neutral-600">{product.description}</Text>
+              <ExpandableText text={product.description} testID="product-description-text" />
             </View>
           ) : null}
 

@@ -36,7 +36,7 @@ export function OrderHelp({ order }: { order: Order }) {
 
   const button = "rounded-lg border border-neutral-300 px-4 py-2";
   return (
-    <View testID="order-help" className="gap-3 px-4 pb-2 pt-4">
+    <View testID="order-help" className="mx-4 mb-3 gap-3 rounded-2xl bg-white p-4 shadow-sm">
       <Text className="text-lg font-semibold text-neutral-900">Need help with this order?</Text>
       <View className="flex-row flex-wrap gap-3">
         {whatsappHref ? (

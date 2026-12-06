@@ -191,7 +191,7 @@ export default function LoginScreen() {
           <Pressable
             onPress={emailForm.handleSubmit((data) => loginEmailMutation.mutate(data))}
             disabled={loginEmailMutation.isPending}
-            className="items-center rounded-lg bg-black py-3 disabled:opacity-50"
+            className="items-center rounded-lg bg-orange-500 py-3 disabled:opacity-50"
             testID="login-submit"
           >
             <Text className="font-semibold text-white">
@@ -232,7 +232,7 @@ export default function LoginScreen() {
           <Pressable
             onPress={phoneForm.handleSubmit((data) => requestOtpMutation.mutate(data))}
             disabled={requestOtpMutation.isPending}
-            className="items-center rounded-lg bg-black py-3 disabled:opacity-50"
+            className="items-center rounded-lg bg-orange-500 py-3 disabled:opacity-50"
           >
             <Text className="font-semibold text-white">
               {requestOtpMutation.isPending ? "Sending OTP..." : "Send OTP on WhatsApp"}

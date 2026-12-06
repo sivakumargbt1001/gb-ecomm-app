@@ -27,12 +27,14 @@ export function ReturnRequest({ order }: { order: Order }) {
   const [picked, setPicked] = useState<Record<string, boolean>>({});
   const [reason, setReason] = useState<ReturnReason>("damaged");
   const [note, setNote] = useState("");
+  // Final-sale lines were marked when bought; only the rest can come back.
+  const returnable = order.items.filter((item) => item.returnable !== false);
 
   const submit = useMutation({
     mutationFn: () =>
       createReturn({
         orderId: order.id,
-        items: order.items
+        items: returnable
           .filter((item) => picked[item.id])
           .map((item) => ({ orderItemId: item.id, quantity: item.quantity })),
         reason,
@@ -45,12 +47,24 @@ export function ReturnRequest({ order }: { order: Order }) {
   });
 
   if (order.status !== "delivered") return null;
+  // Nothing on this order can be returned: say so rather than offer a request
+  // the server would refuse.
+  if (returnable.length === 0) {
+    return (
+      <View testID="return-request" className="mx-4 mb-3 gap-2 rounded-2xl bg-white p-4 shadow-sm">
+        <Text className="text-lg font-semibold text-neutral-900">Returns</Text>
+        <Text testID="return-none" className="text-sm text-neutral-600">
+          The items on this order were sold as final sale and cannot be returned.
+        </Text>
+      </View>
+    );
+  }
 
   const latest = (returns.data ?? []).find((r) => r.orderId === order.id);
-  const anyPicked = order.items.some((i) => picked[i.id]);
+  const anyPicked = returnable.some((i) => picked[i.id]);
 
   return (
-    <View testID="return-request" className="gap-3 px-4 pt-4">
+    <View testID="return-request" className="mx-4 mb-3 gap-3 rounded-2xl bg-white p-4 shadow-sm">
       <Text className="text-lg font-semibold text-neutral-900">Returns</Text>
       {latest ? (
         <View>
@@ -80,7 +94,7 @@ export function ReturnRequest({ order }: { order: Order }) {
 
       {open ? (
         <View className="gap-3">
-          {order.items.map((item) => (
+          {returnable.map((item) => (
             <Pressable
               key={item.id}
               onPress={() => setPicked({ ...picked, [item.id]: !picked[item.id] })}
@@ -88,7 +102,7 @@ export function ReturnRequest({ order }: { order: Order }) {
             >
               <View
                 className={`h-5 w-5 items-center justify-center rounded border ${
-                  picked[item.id] ? "border-black bg-black" : "border-neutral-400"
+                  picked[item.id] ? "border-orange-500 bg-orange-500" : "border-neutral-400"
                 }`}
               >
                 {picked[item.id] ? <Text className="text-xs text-white">✓</Text> : null}
@@ -104,7 +118,7 @@ export function ReturnRequest({ order }: { order: Order }) {
                 key={r}
                 onPress={() => setReason(r)}
                 className={`rounded-full border px-3 py-1.5 ${
-                  reason === r ? "border-black bg-black" : "border-neutral-300"
+                  reason === r ? "border-orange-500 bg-orange-500" : "border-neutral-300"
                 }`}
               >
                 <Text className={`text-xs ${reason === r ? "text-white" : "text-neutral-700"}`}>
@@ -126,7 +140,7 @@ export function ReturnRequest({ order }: { order: Order }) {
               testID="return-submit"
               disabled={submit.isPending || !anyPicked}
               onPress={() => submit.mutate()}
-              className={`rounded-lg bg-black px-4 py-2 ${!anyPicked ? "opacity-50" : ""}`}
+              className={`rounded-lg bg-orange-500 px-4 py-2 ${!anyPicked ? "opacity-50" : ""}`}
             >
               <Text className="text-sm font-semibold text-white">
                 {submit.isPending ? "Sending..." : "Send request"}

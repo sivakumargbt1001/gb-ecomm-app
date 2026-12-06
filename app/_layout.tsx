@@ -12,6 +12,7 @@ import { apiFetch, refreshSession, setAuthToken } from "../src/lib/api-client";
 import { installAppFont, useAppFonts } from "../src/lib/app-font";
 import { useAuthStore } from "../src/lib/auth-store";
 import { needsProfileSetup } from "../src/lib/profile-setup";
+import { usePreferences } from "../src/lib/use-preferences";
 import { SiteThemeProvider } from "../src/lib/site-theme-context";
 import { loadTokens } from "../src/lib/token-storage";
 import { usePushRegistration } from "../src/lib/use-push-registration";
@@ -44,6 +45,29 @@ function ProfileSetupGate() {
     if (!navigationReady || !user || !needsProfileSetup(user) || exempt) return;
     router.replace("/(auth)/complete-profile");
   }, [navigationReady, user, exempt, router]);
+
+  return null;
+}
+
+// Asked once, after a shopper's first sign-in and once their details are in:
+// which categories they like. The answer (or a skip) is saved server-side, so
+// it follows them across devices and is never asked twice.
+function InterestsGate() {
+  const user = useAuthStore((state) => state.user);
+  const router = useRouter();
+  const segments = useSegments();
+  const navigationReady = Boolean(useRootNavigationState()?.key);
+  const preferences = usePreferences();
+
+  const path: string[] = segments;
+  const first = path[0];
+  const exempt = first === "(auth)" || first === "onboarding";
+  const owes = Boolean(user) && !needsProfileSetup(user!) && preferences.data?.onboarded === false;
+
+  useEffect(() => {
+    if (!navigationReady || !owes || exempt) return;
+    router.replace("/onboarding");
+  }, [navigationReady, owes, exempt, router]);
 
   return null;
 }
@@ -113,6 +137,7 @@ export default function RootLayout() {
           <AuthInitializer />
           <PushRegistrar />
           <ProfileSetupGate />
+          <InterestsGate />
           {/* Screens wait for the typeface so nothing is drawn in the
               fallback font and then re-laid out; the launch splash covers
               the wait. */}

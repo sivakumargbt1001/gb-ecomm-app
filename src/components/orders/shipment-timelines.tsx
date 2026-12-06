@@ -10,7 +10,7 @@ export function ShipmentTimelines({ shipments }: { shipments: CustomerShipment[]
   if (tracked.length === 0) return null;
 
   return (
-    <View className="border-t border-neutral-100 px-4 py-4" testID="order-shipments">
+    <View className="mx-4 mb-3 rounded-2xl bg-white p-4 shadow-sm" testID="order-shipments">
       <Text className="text-base font-semibold text-neutral-900">Tracking</Text>
       {tracked.map((shipment, index) => (
         <View

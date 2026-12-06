@@ -47,7 +47,7 @@ export function OffersPrompt() {
         <Pressable
           onPress={() => update.mutate(true)}
           disabled={update.isPending}
-          className="flex-1 flex-row items-center justify-center gap-2 rounded-xl bg-black py-3 active:opacity-80"
+          className="flex-1 flex-row items-center justify-center gap-2 rounded-xl bg-orange-500 py-3 active:opacity-80"
           testID="offers-prompt-yes"
         >
           {update.isPending ? <ActivityIndicator color="#FFFFFF" /> : null}

@@ -64,7 +64,7 @@ function ConfirmEmail() {
       </Text>
       <Pressable
         onPress={() => router.replace("/(tabs)")}
-        className="mt-2 items-center rounded-lg bg-black py-3"
+        className="mt-2 items-center rounded-lg bg-orange-500 py-3"
       >
         <Text className="font-semibold text-white">Continue</Text>
       </Pressable>

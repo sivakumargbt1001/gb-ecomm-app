@@ -20,7 +20,7 @@ export function OrderInvoices({ orderId }: { orderId: string }) {
   if (invoices.length === 0) return null;
 
   return (
-    <View className="border-t border-neutral-100 px-4 py-4" testID="order-invoices">
+    <View className="mx-4 mb-3 rounded-2xl bg-white p-4 shadow-sm" testID="order-invoices">
       <Text className="mb-2 text-base font-semibold text-neutral-900">Invoices</Text>
       {invoices.map((invoice) => (
         <Pressable
