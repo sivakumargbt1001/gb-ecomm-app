@@ -26,6 +26,8 @@ export type CatalogQuery = {
   categorySlug?: string;
   sort?: ProductSort;
   inStock?: boolean;
+  minRating?: number;
+  minDiscount?: number;
   // Every listing under one brand name, or from one seller's store.
   brand?: string;
   storeSlug?: string;
@@ -42,6 +44,8 @@ export function buildProductQueryString(query: CatalogQuery): string {
   params.set("sort", query.sort ?? "relevance");
   if (query.categorySlug) params.set("categorySlug", query.categorySlug);
   if (query.inStock) params.set("inStock", "true");
+  if (query.minRating !== undefined) params.set("minRating", String(query.minRating));
+  if (query.minDiscount !== undefined) params.set("minDiscount", String(query.minDiscount));
   if (query.brand) params.set("brand", query.brand);
   if (query.storeSlug) params.set("storeSlug", query.storeSlug);
   if (query.sizes && query.sizes.length > 0) params.set("sizes", query.sizes.join(","));

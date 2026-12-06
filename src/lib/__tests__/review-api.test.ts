@@ -2,6 +2,7 @@ import { apiFetch } from "../api-client";
 import {
   createReview,
   getReviewEligibility,
+  listMyReviews,
   listReviews,
   updateReview,
 } from "../review-api";
@@ -107,5 +108,17 @@ describe("review-api", () => {
     await expect(
       createReview({ productId: PRODUCT_ID, rating: 1, text: "" }),
     ).rejects.toThrow("409");
+  });
+});
+
+describe("listMyReviews", () => {
+  it("reads the signed-in shopper's reviews and unwraps the items", async () => {
+    const row = { review: { id: "r1", rating: 4 }, product: null };
+    mockApiFetch.mockResolvedValue({ items: [row] });
+
+    const items = await listMyReviews();
+
+    expect(mockApiFetch).toHaveBeenCalledWith("/api/reviews/mine");
+    expect(items).toEqual([row]);
   });
 });

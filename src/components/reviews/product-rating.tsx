@@ -73,3 +73,34 @@ export function ProductCardRating({ rating }: { rating: ProductRatingValue }) {
     </View>
   );
 }
+
+// The rating as a small pill laid over the corner of a card's photo, the way
+// Myntra and Meesho show it, so the verdict sits on the picture instead of
+// costing a text row under it. Silent for an unrated product.
+export function ProductCardRatingPill({
+  rating,
+  className = "",
+}: {
+  rating: ProductRatingValue;
+  className?: string;
+}) {
+  if (!rating || rating.count === 0 || rating.averageRating === null) return null;
+  const count =
+    rating.count >= 1000
+      ? `${(rating.count / 1000).toFixed(1).replace(/\.0$/, "")}k`
+      : String(rating.count);
+
+  return (
+    <View
+      testID="product-card-rating"
+      accessibilityLabel={`Rated ${rating.averageRating.toFixed(1)} out of 5 from ${ratingsLabel(rating.count)}`}
+      className={`flex-row items-center gap-1 rounded bg-white/95 px-1.5 py-0.5 ${className}`}
+    >
+      <Text className="text-xs font-semibold text-neutral-900">
+        {rating.averageRating.toFixed(1)}
+      </Text>
+      <Text className="text-xs font-semibold text-emerald-600">★</Text>
+      <Text className="text-xs text-neutral-500">| {count}</Text>
+    </View>
+  );
+}

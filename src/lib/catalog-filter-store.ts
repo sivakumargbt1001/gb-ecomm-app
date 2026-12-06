@@ -12,12 +12,17 @@ interface CatalogFilterState {
   sizes: string[];
   colors: string[];
   specs: SpecFilters;
+  // "4★ & up" and "30% off or more"; one of each at a time, undefined for none.
+  minRating: number | undefined;
+  minDiscount: number | undefined;
   isMenuOpen: boolean;
   setCategorySlug: (slug: string | undefined) => void;
   setSort: (sort: ProductSort) => void;
   toggleSize: (size: string) => void;
   toggleColor: (color: string) => void;
   toggleSpec: (key: string, value: string) => void;
+  toggleMinRating: (value: number) => void;
+  toggleMinDiscount: (value: number) => void;
   clearNarrowing: () => void;
   openMenu: () => void;
   closeMenu: () => void;
@@ -45,8 +50,13 @@ export function isValueSelected(values: string[], value: string): boolean {
 // How many values are ticked across size, colour and every spec — the badge
 // on the header's filter button, so a narrowed grid never looks like the
 // whole shop.
-export function countNarrowing(state: Pick<CatalogFilterState, "sizes" | "colors" | "specs">): number {
+export function countNarrowing(
+  state: Pick<CatalogFilterState, "sizes" | "colors" | "specs"> &
+    Partial<Pick<CatalogFilterState, "minRating" | "minDiscount">>,
+): number {
   return (
+    (state.minRating !== undefined ? 1 : 0) +
+    (state.minDiscount !== undefined ? 1 : 0) +
     state.sizes.length +
     state.colors.length +
     Object.values(state.specs).reduce((sum, values) => sum + values.length, 0)
@@ -59,16 +69,24 @@ export const useCatalogFilterStore = create<CatalogFilterState>((set) => ({
   sizes: [],
   colors: [],
   specs: {},
+  minRating: undefined,
+  minDiscount: undefined,
   isMenuOpen: false,
   // A new category is a new shelf: what was ticked on the old one may not
   // exist here, so the narrowing starts over with it.
-  setCategorySlug: (categorySlug) => set({ categorySlug, sizes: [], colors: [], specs: {} }),
+  setCategorySlug: (categorySlug) =>
+    set({ categorySlug, sizes: [], colors: [], specs: {}, minRating: undefined, minDiscount: undefined }),
   setSort: (sort) => set({ sort }),
   toggleSize: (size) => set((state) => ({ sizes: toggleValue(state.sizes, size) })),
   toggleColor: (color) => set((state) => ({ colors: toggleValue(state.colors, color) })),
   toggleSpec: (key, value) =>
     set((state) => ({ specs: toggleSpecValue(state.specs, key, value) })),
-  clearNarrowing: () => set({ sizes: [], colors: [], specs: {} }),
+  toggleMinRating: (value) =>
+    set((state) => ({ minRating: state.minRating === value ? undefined : value })),
+  toggleMinDiscount: (value) =>
+    set((state) => ({ minDiscount: state.minDiscount === value ? undefined : value })),
+  clearNarrowing: () =>
+    set({ sizes: [], colors: [], specs: {}, minRating: undefined, minDiscount: undefined }),
   openMenu: () => set({ isMenuOpen: true }),
   closeMenu: () => set({ isMenuOpen: false }),
 }));

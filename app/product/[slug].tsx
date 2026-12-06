@@ -38,6 +38,8 @@ import {
   formatPaise,
 } from "../../src/lib/catalog-api";
 import { trackEvent } from "../../src/lib/analytics";
+import { RecentlyViewed } from "../../src/components/catalog/recently-viewed";
+import { useRecordRecentlyViewed } from "../../src/lib/recently-viewed";
 import { useTrackEvent } from "../../src/lib/use-track-event";
 import { useCart } from "../../src/lib/use-cart";
 import { useProductReviews } from "../../src/lib/use-reviews";
@@ -89,6 +91,8 @@ export default function ProductDetailScreen() {
     viewedProductId ? { productId: viewedProductId } : {},
     Boolean(viewedProductId),
   );
+
+  useRecordRecentlyViewed(productQuery.data);
 
   const [selectedVariantId, setSelectedVariantId] = useState<string | null>(
     null,
@@ -250,25 +254,25 @@ export default function ProductDetailScreen() {
               <WishlistHeart productId={product.id} productName={product.name} />
             </View>
             <ProductRating summary={reviewSummary} />
-            <View className="flex-row flex-wrap items-baseline gap-x-3">
+            <View className="mt-1 flex-row flex-wrap items-baseline gap-x-3">
+              <Text testID="product-price" className="text-3xl font-bold text-neutral-900">
+                {formatPaise(unitPriceInPaise)}
+              </Text>
+              {off !== null && mrpInPaise !== null ? (
+                <Text className="text-base text-neutral-500">
+                  MRP{" "}
+                  <Text testID="product-mrp" className="line-through">
+                    {formatPaise(mrpInPaise)}
+                  </Text>
+                </Text>
+              ) : null}
               {off !== null ? (
-                <Text testID="product-discount" className="text-xl font-light text-red-600">
+                <Text testID="product-discount" className="text-base font-semibold text-emerald-600">
                   -{off}%
                 </Text>
               ) : null}
-              <Text testID="product-price" className="text-xl font-semibold text-neutral-900">
-                {formatPaise(unitPriceInPaise)}
-              </Text>
             </View>
-            {off !== null && mrpInPaise !== null ? (
-              <Text className="text-sm text-neutral-500">
-                M.R.P.:{" "}
-                <Text testID="product-mrp" className="line-through">
-                  {formatPaise(mrpInPaise)}
-                </Text>
-              </Text>
-            ) : null}
-            <Text testID="price-tax-note" className="text-xs text-neutral-500">
+            <Text testID="price-tax-note" className="text-xs font-medium text-emerald-700">
               Inclusive of all taxes
             </Text>
             {selectedVariant ? (
@@ -289,10 +293,6 @@ export default function ProductDetailScreen() {
                 {product.condition === "refurbished" ? "Refurbished" : "Pre-owned"}
               </Text>
             </View>
-          ) : null}
-
-          {product.description ? (
-            <Text className="text-neutral-600">{product.description}</Text>
           ) : null}
 
           {withOptions ? (
@@ -405,7 +405,7 @@ export default function ProductDetailScreen() {
               !ordersOpen || add.isPending || isSoldOut || variantSoldOut || uploading
             }
             className="items-center rounded-lg py-4 disabled:opacity-50"
-            style={{ backgroundColor: theme.colors.primary }}
+            style={{ backgroundColor: theme.colors.accent }}
             testID="add-to-cart-button"
           >
             <Text className="text-base font-semibold text-white">
@@ -425,7 +425,26 @@ export default function ProductDetailScreen() {
             </Text>
           ) : null}
 
+          <View testID="trust-strip" className="flex-row flex-wrap gap-x-5 gap-y-1">
+            {["7-day easy returns", "Secure online payment"].map((item) => (
+              <Text key={item} className="text-sm text-neutral-500">
+                <Text className="text-emerald-600">✓ </Text>
+                {item}
+              </Text>
+            ))}
+          </View>
+
           <DeliveryDetails />
+
+          {product.description ? (
+            <View
+              testID="product-description"
+              className="gap-2 rounded-xl border border-neutral-200 p-4"
+            >
+              <Text className="text-lg font-semibold text-neutral-900">Product details</Text>
+              <Text className="text-sm leading-5 text-neutral-600">{product.description}</Text>
+            </View>
+          ) : null}
 
           <ProductSpecs
             product={product}
@@ -439,6 +458,8 @@ export default function ProductDetailScreen() {
           <ProductRecommendations productId={product.id} />
 
           <ProductReviews productId={product.id} />
+
+          <RecentlyViewed excludeId={product.id} />
         </View>
       </KeyboardAwareScrollView>
     </>

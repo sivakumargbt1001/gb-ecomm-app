@@ -53,3 +53,30 @@ export function formatOrderDate(isoDate: string): string {
     year: "numeric",
   });
 }
+
+export type OrderFilter = "all" | "open" | "delivered" | "cancelled";
+
+export const ORDER_FILTERS: { value: OrderFilter; label: string }[] = [
+  { value: "all", label: "All" },
+  { value: "open", label: "In progress" },
+  { value: "delivered", label: "Delivered" },
+  { value: "cancelled", label: "Cancelled" },
+];
+
+// Narrow an already-loaded order list; nothing is fetched. The query matches
+// the order number shown on screen or any item's name.
+export function filterOrders(orders: Order[], filter: OrderFilter, query: string): Order[] {
+  const q = query.trim().toLowerCase();
+  return orders.filter((order) => {
+    if (filter === "open" && (order.status === "delivered" || order.status === "cancelled")) {
+      return false;
+    }
+    if (filter === "delivered" && order.status !== "delivered") return false;
+    if (filter === "cancelled" && order.status !== "cancelled") return false;
+    if (!q) return true;
+    return (
+      order.id.toLowerCase().startsWith(q.replace(/^#/, "")) ||
+      order.items.some((item) => item.name.toLowerCase().includes(q))
+    );
+  });
+}

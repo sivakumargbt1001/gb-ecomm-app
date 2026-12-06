@@ -1,5 +1,6 @@
 import type {
   CreateReviewInput,
+  MyReview,
   Review,
   ReviewEligibility,
   ReviewList,
@@ -44,4 +45,10 @@ export async function updateReview(
     { method: "PATCH", body: input },
   );
   return data.review;
+}
+
+// The signed-in shopper's own reviews, each with the product it was about.
+export async function listMyReviews(): Promise<MyReview[]> {
+  const data = await apiFetch<{ items: MyReview[] }>("/api/reviews/mine");
+  return data.items;
 }

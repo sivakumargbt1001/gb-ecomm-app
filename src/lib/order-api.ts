@@ -30,3 +30,13 @@ export async function reorder(id: string): Promise<Cart> {
   );
   return data.cart;
 }
+
+// The shopper cancels their own order, until it ships. A paid order comes back
+// cancelled with its refund marked as due.
+export async function cancelOrder(id: string): Promise<Order> {
+  const data = await apiFetch<{ order: Order }>(
+    `/api/orders/${encodeURIComponent(id)}/cancel`,
+    { method: "POST" },
+  );
+  return data.order;
+}

@@ -51,6 +51,12 @@ const SECTIONS: { label: string; hint: string; href: Href; testID: string }[] = 
     href: "/(tabs)/wishlist",
     testID: "account-wishlist",
   },
+  {
+    label: "My reviews",
+    hint: "What you have rated and written",
+    href: "/account/reviews",
+    testID: "account-reviews",
+  },
 ];
 
 export default function AccountScreen() {

@@ -7,10 +7,12 @@ import { useCatalogFilterStore } from "./catalog-filter-store";
 // The catalog menu reads the same query for its facets, so the two never
 // disagree about what can still be picked and no second request is made.
 export function useCatalogProducts() {
-  const { categorySlug, sort, sizes, colors, specs } = useCatalogFilterStore();
+  const { categorySlug, sort, sizes, colors, specs, minRating, minDiscount } =
+    useCatalogFilterStore();
 
   return useQuery({
-    queryKey: ["products", categorySlug, sort, sizes, colors, specs],
-    queryFn: () => fetchProducts({ categorySlug, sort, sizes, colors, specs }),
+    queryKey: ["products", categorySlug, sort, sizes, colors, specs, minRating, minDiscount],
+    queryFn: () =>
+      fetchProducts({ categorySlug, sort, sizes, colors, specs, minRating, minDiscount }),
   });
 }

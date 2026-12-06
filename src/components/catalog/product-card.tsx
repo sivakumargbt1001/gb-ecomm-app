@@ -7,7 +7,7 @@ import {
 } from "@geekbase-labs/shared-types";
 
 import { ColorSwatches } from "./color-swatches";
-import { ProductCardRating } from "../reviews/product-rating";
+import { ProductCardRatingPill } from "../reviews/product-rating";
 import { WishlistHeart } from "../wishlist/wishlist-heart";
 import { formatPaise, totalStock } from "../../lib/catalog-api";
 
@@ -33,7 +33,7 @@ export function ProductCard({
   return (
     <View
       testID="product-card"
-      className={`overflow-hidden rounded-xl border border-neutral-200 ${className}`}
+      className={`overflow-hidden rounded-lg border border-neutral-200 ${className}`}
     >
       {/* A sibling of the Link, not a child: nesting it would make every tap on
           the heart navigate as well. */}
@@ -44,7 +44,7 @@ export function ProductCard({
           navigate would swap that screen out, so back skipped it. */}
       <Link push href={`/product/${product.slug}`} asChild>
         <Pressable>
-          <View className="aspect-square bg-neutral-100">
+          <View className="bg-neutral-100" style={{ aspectRatio: 3 / 4 }}>
             {cover ? (
               <Image
                 source={{ uri: cover.url }}
@@ -56,23 +56,26 @@ export function ProductCard({
                 <Text className="text-xs text-neutral-400">No image</Text>
               </View>
             )}
+            <ProductCardRatingPill
+              rating={product.rating}
+              className="absolute bottom-2 left-2"
+            />
           </View>
-          <View className="gap-1 p-3">
+          <View className="gap-1 p-2.5">
             {product.brand ? (
               <Text
                 numberOfLines={1}
-                className="text-xs uppercase tracking-wide text-neutral-500"
+                className="text-sm font-semibold text-neutral-900"
               >
                 {product.brand}
               </Text>
             ) : null}
-            <Text numberOfLines={2} className="font-medium text-neutral-900">
+            <Text numberOfLines={1} className="text-sm text-neutral-500">
               {product.name}
             </Text>
-            <ProductCardRating rating={product.rating} />
             <ColorSwatches product={product} />
             <View className="flex-row flex-wrap items-baseline gap-x-2">
-              <Text className="font-semibold text-neutral-900">
+              <Text className="text-base font-bold text-neutral-900">
                 {formatPaise(priceInPaise)}
               </Text>
               {off !== null && mrpInPaise !== null ? (
@@ -83,7 +86,7 @@ export function ProductCard({
                   >
                     {formatPaise(mrpInPaise)}
                   </Text>
-                  <Text className="text-xs font-medium text-red-600">-{off}%</Text>
+                  <Text className="text-xs font-semibold text-emerald-600">({off}% OFF)</Text>
                 </>
               ) : null}
             </View>

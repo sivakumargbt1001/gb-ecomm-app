@@ -1,6 +1,7 @@
 import type { Order } from "@geekbase-labs/shared-types";
 
 import {
+  filterOrders,
   formatOrderDate,
   orderItemCount,
   orderStatusLabel,
@@ -122,5 +123,44 @@ describe("orderItemCount", () => {
 describe("formatOrderDate", () => {
   it("renders an ISO timestamp as a short readable date", () => {
     expect(formatOrderDate("2026-08-01T10:00:00.000Z")).toMatch(/2026/);
+  });
+});
+
+describe("filterOrders", () => {
+  const mk = (id: string, status: string, ...names: string[]) =>
+    ({ id, status, items: names.map((name) => ({ name })) }) as never;
+  const orders = [
+    mk("aaaa1111-0000", "paid", "Blue Mug"),
+    mk("bbbb2222-0000", "shipped", "Red Shirt"),
+    mk("cccc3333-0000", "delivered", "Blue Poster"),
+    mk("dddd4444-0000", "cancelled", "Green Lamp"),
+  ];
+  const ids = (list: { id: string }[]) => list.map((o) => o.id.slice(0, 4));
+
+  it("shows everything for All", () => {
+    expect(ids(filterOrders(orders, "all", ""))).toEqual(["aaaa", "bbbb", "cccc", "dddd"]);
+  });
+
+  it("In progress leaves out delivered and cancelled orders", () => {
+    expect(ids(filterOrders(orders, "open", ""))).toEqual(["aaaa", "bbbb"]);
+  });
+
+  it("Delivered and Cancelled each show only their own", () => {
+    expect(ids(filterOrders(orders, "delivered", ""))).toEqual(["cccc"]);
+    expect(ids(filterOrders(orders, "cancelled", ""))).toEqual(["dddd"]);
+  });
+
+  it("searches an item name, ignoring case and padding", () => {
+    expect(ids(filterOrders(orders, "all", "  blue "))).toEqual(["aaaa", "cccc"]);
+  });
+
+  it("searches the order number, with or without the #", () => {
+    expect(ids(filterOrders(orders, "all", "#bbbb"))).toEqual(["bbbb"]);
+    expect(ids(filterOrders(orders, "all", "cccc3"))).toEqual(["cccc"]);
+  });
+
+  it("combines a status filter with a search", () => {
+    expect(ids(filterOrders(orders, "delivered", "blue"))).toEqual(["cccc"]);
+    expect(ids(filterOrders(orders, "open", "poster"))).toEqual([]);
   });
 });

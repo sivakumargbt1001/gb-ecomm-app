@@ -28,6 +28,9 @@ import {
   orderTimeline,
   type TimelineStep,
 } from "../../src/lib/order-status";
+import { CancelOrderButton } from "../../src/components/orders/cancel-order-button";
+import { OrderHelp } from "../../src/components/orders/order-help";
+import { ReturnRequest } from "../../src/components/orders/return-request";
 import { useBuyAgain, useOrder, useOrderShipments } from "../../src/lib/use-orders";
 
 function TimelineRow({ step }: { step: TimelineStep }) {
@@ -266,7 +269,12 @@ export default function OrderDetailScreen() {
         <Text className="text-sm text-neutral-600">{formatPhone(address.phone)}</Text>
       </View>
 
-      <View className="px-4 pb-10 pt-2">
+      <ReturnRequest order={order} />
+
+      <OrderHelp order={order} />
+
+      <View className="gap-3 px-4 pb-10 pt-2">
+        <CancelOrderButton order={order} />
         {ordersOpen ? (
           <Pressable
             onPress={() =>

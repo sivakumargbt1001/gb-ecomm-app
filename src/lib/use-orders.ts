@@ -1,7 +1,7 @@
 import type { Cart, Order } from "@geekbase-labs/shared-types";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { getOrder, listOrders, payOrder, reorder } from "./order-api";
+import { cancelOrder, getOrder, listOrders, payOrder, reorder } from "./order-api";
 import { payWithRazorpay } from "./payment";
 import { useSiteTheme } from "./site-theme-context";
 import { listOrderShipments } from "./shipping-api";
@@ -77,5 +77,15 @@ export function useBuyAgain() {
   return useMutation({
     mutationFn: (orderId: string) => reorder(orderId),
     onSuccess: (cart: Cart) => queryClient.setQueryData(CART_KEY, cart),
+  });
+}
+
+export function useCancelOrder() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (orderId: string) => cancelOrder(orderId),
+    // The list and this order's own screen both read the old status.
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ORDERS_KEY }),
   });
 }

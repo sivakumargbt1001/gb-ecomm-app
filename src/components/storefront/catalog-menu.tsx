@@ -21,10 +21,12 @@ import { useSiteTheme } from "../../lib/site-theme-context";
 import { useCatalogProducts } from "../../lib/use-catalog-products";
 
 export const SORTS: { value: ProductSort; label: string }[] = [
-  { value: "relevance", label: "Relevance" },
+  { value: "relevance", label: "Popularity" },
   { value: "newest", label: "Newest" },
   { value: "price_asc", label: "Price: low to high" },
   { value: "price_desc", label: "Price: high to low" },
+  { value: "discount_desc", label: "Discount: high to low" },
+  { value: "rating_desc", label: "Customer rating" },
   { value: "name_asc", label: "Name A–Z" },
 ];
 
@@ -42,12 +44,16 @@ export function CatalogMenu() {
     sizes,
     colors,
     specs,
+    minRating,
+    minDiscount,
     isMenuOpen,
     setCategorySlug,
     setSort,
     toggleSize,
     toggleColor,
     toggleSpec,
+    toggleMinRating,
+    toggleMinDiscount,
     clearNarrowing,
     closeMenu,
   } = filters;
@@ -92,12 +98,7 @@ export function CatalogMenu() {
   };
 
   return (
-    <Modal
-      visible={isMenuOpen}
-      transparent
-      animationType="fade"
-      onRequestClose={closeMenu}
-    >
+    <Modal visible={isMenuOpen} transparent animationType="fade" onRequestClose={closeMenu}>
       <View className="flex-1 flex-row">
         <View
           testID="catalog-menu"
@@ -135,16 +136,36 @@ export function CatalogMenu() {
               />
             ))}
 
-            {(sizeOptions.length > 0 || colorOptions.length > 0 || specFields.length > 0) && (
-              <View className="flex-row items-center justify-between pr-4">
-                <SectionTitle>Filters</SectionTitle>
-                {narrowed > 0 ? (
-                  <Pressable testID="clear-narrowing" onPress={clearNarrowing} hitSlop={8}>
-                    <Text className="text-xs text-neutral-500 underline">Clear</Text>
-                  </Pressable>
-                ) : null}
-              </View>
-            )}
+            <View className="flex-row items-center justify-between pr-4">
+              <SectionTitle>Filters</SectionTitle>
+              {narrowed > 0 ? (
+                <Pressable testID="clear-narrowing" onPress={clearNarrowing} hitSlop={8}>
+                  <Text className="text-xs text-neutral-500 underline">Clear</Text>
+                </Pressable>
+              ) : null}
+            </View>
+            <FilterSection title="Customer rating" count={minRating !== undefined ? 1 : 0}>
+              {[4, 3, 2].map((n) => (
+                <TickItem
+                  key={n}
+                  label={`${n}★ & above`}
+                  checked={minRating === n}
+                  accent={theme.colors.accent}
+                  onPress={() => toggleMinRating(n)}
+                />
+              ))}
+            </FilterSection>
+            <FilterSection title="Discount" count={minDiscount !== undefined ? 1 : 0}>
+              {[50, 30, 10].map((n) => (
+                <TickItem
+                  key={n}
+                  label={`${n}% or more`}
+                  checked={minDiscount === n}
+                  accent={theme.colors.accent}
+                  onPress={() => toggleMinDiscount(n)}
+                />
+              ))}
+            </FilterSection>
             {sizeOptions.length > 0 && (
               <FilterSection title="Size" count={sizes.length}>
                 {sizeOptions.map((size) => (
@@ -281,7 +302,9 @@ function TickItem({
         size={20}
         color={checked ? accent : "#a3a3a3"}
       />
-      <Text className={`text-[15px] ${checked ? "font-semibold text-neutral-900" : "text-neutral-800"}`}>
+      <Text
+        className={`text-[15px] ${checked ? "font-semibold text-neutral-900" : "text-neutral-800"}`}
+      >
         {label}
       </Text>
     </Pressable>
@@ -319,11 +342,8 @@ function CategoryItem({
   // A branch holding the chosen category starts open, so reopening the menu
   // shows where the shopper is.
   const holdsActive = (node: Category): boolean =>
-    node.slug === activeSlug ||
-    (childrenOf.get(node.id) ?? []).some(holdsActive);
-  const [isExpanded, setIsExpanded] = useState(() =>
-    children.some(holdsActive),
-  );
+    node.slug === activeSlug || (childrenOf.get(node.id) ?? []).some(holdsActive);
+  const [isExpanded, setIsExpanded] = useState(() => children.some(holdsActive));
 
   return (
     <>

@@ -1,8 +1,11 @@
+import { useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
   Pressable,
+  ScrollView,
   Text,
+  TextInput,
   View,
 } from "react-native";
 import { Link, router } from "expo-router";
@@ -11,9 +14,12 @@ import { awaitsPayment, refundNotice, type Order } from "@geekbase-labs/shared-t
 import { formatPaise } from "../../src/lib/catalog-api";
 import { useAuthStore } from "../../src/lib/auth-store";
 import {
+  filterOrders,
   formatOrderDate,
+  ORDER_FILTERS,
   orderItemCount,
   orderStatusLabel,
+  type OrderFilter,
 } from "../../src/lib/order-status";
 import { useBuyAgain, useOrders } from "../../src/lib/use-orders";
 import { PointsSummary } from "../../src/components/loyalty/points-summary";
@@ -99,6 +105,8 @@ export default function OrdersScreen() {
   const user = useAuthStore((state) => state.user);
   const status = useAuthStore((state) => state.status);
   const { orders, isLoading, error } = useOrders(Boolean(user));
+  const [filter, setFilter] = useState<OrderFilter>("all");
+  const [query, setQuery] = useState("");
 
   if (status === "loading") {
     return (
@@ -166,9 +174,52 @@ export default function OrdersScreen() {
   return (
     <View className="flex-1 bg-white" testID="orders-screen">
       <FlatList
-        data={orders}
+        data={filterOrders(orders, filter, query)}
         keyExtractor={(order) => order.id}
-        ListHeaderComponent={PointsSummary}
+        keyboardShouldPersistTaps="handled"
+        ListEmptyComponent={
+          <Text className="mt-10 text-center text-neutral-500" testID="orders-no-match">
+            No orders match.
+          </Text>
+        }
+        ListHeaderComponent={
+          <View>
+            <PointsSummary />
+            <View className="gap-3 px-4 pb-3 pt-3">
+              <TextInput
+                value={query}
+                onChangeText={setQuery}
+                placeholder="Search by order number or product"
+                autoCapitalize="none"
+                autoCorrect={false}
+                returnKeyType="search"
+                className="h-10 rounded-lg border border-neutral-300 px-3 text-sm text-neutral-900"
+                testID="orders-search"
+              />
+              <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                <View className="flex-row gap-2">
+                  {ORDER_FILTERS.map((f) => (
+                    <Pressable
+                      key={f.value}
+                      onPress={() => setFilter(f.value)}
+                      className={`rounded-full border px-4 py-1.5 ${
+                        filter === f.value ? "border-black bg-black" : "border-neutral-300"
+                      }`}
+                    >
+                      <Text
+                        className={`text-sm font-medium ${
+                          filter === f.value ? "text-white" : "text-neutral-800"
+                        }`}
+                      >
+                        {f.label}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+              </ScrollView>
+            </View>
+          </View>
+        }
         renderItem={({ item }) => <OrderRow order={item} />}
       />
     </View>

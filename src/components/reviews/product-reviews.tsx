@@ -41,8 +41,14 @@ function ReviewRow({
   return (
     <View testID={testID} className="gap-1 border-t border-neutral-100 py-3">
       <View className="flex-row flex-wrap items-center gap-2">
-        <RatingStars rating={review.rating} />
-        <Text className="text-sm text-neutral-500">{review.rating} out of 5</Text>
+        <View
+          accessibilityLabel={`${review.rating} out of 5`}
+          className={`rounded px-1.5 py-0.5 ${
+            review.rating >= 4 ? "bg-emerald-600" : review.rating === 3 ? "bg-amber-500" : "bg-red-500"
+          }`}
+        >
+          <Text className="text-xs font-bold text-white">{review.rating} ★</Text>
+        </View>
         {label ? (
           <Text className="rounded-md bg-neutral-100 px-2 py-0.5 text-xs font-medium text-neutral-700">
             {label}
@@ -144,24 +150,23 @@ export function ProductReviews({ productId }: { productId: string }) {
 
   return (
     <View className="gap-4 border-t border-neutral-200 pt-6" testID="product-reviews">
-      <View className="flex-row items-center justify-between">
-        <Text className="text-lg font-semibold text-neutral-900">Reviews</Text>
-        {summary && summary.count > 0 && summary.averageRating !== null ? (
-          <View testID="review-summary" className="flex-row items-center gap-2">
+      <Text className="text-lg font-semibold text-neutral-900">Ratings & reviews</Text>
+
+      {summary && summary.count > 0 && summary.averageRating !== null ? (
+        <View className="gap-4 rounded-xl border border-neutral-200 p-4">
+          <View testID="review-summary" className="gap-1">
+            <View className="flex-row items-baseline gap-1.5">
+              <Text className="text-5xl font-light text-neutral-900">
+                {formatAverageRating(summary.averageRating)}
+              </Text>
+              <Text className="text-2xl text-emerald-600">★</Text>
+            </View>
             <RatingStars rating={summary.averageRating} />
-            <Text className="font-medium text-neutral-900">
-              {formatAverageRating(summary.averageRating)}
-            </Text>
             <Text className="text-sm text-neutral-500">
-              ({summary.count} review{summary.count === 1 ? "" : "s"})
+              {summary.count} verified buyer{summary.count === 1 ? "" : "s"} ({summary.count}{" "}
+              review{summary.count === 1 ? "" : "s"})
             </Text>
           </View>
-        ) : null}
-      </View>
-
-      {summary && summary.count > 0 ? (
-        <View className="gap-2 rounded-xl border border-neutral-200 p-4">
-          <Text className="text-sm font-medium text-neutral-900">Rating snapshot</Text>
           <RatingBreakdown summary={summary} />
         </View>
       ) : null}

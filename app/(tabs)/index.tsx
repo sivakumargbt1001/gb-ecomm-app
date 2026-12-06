@@ -11,6 +11,7 @@ import { ProductCard } from "../../src/components/catalog/product-card";
 import { DeliveryPicker } from "../../src/components/delivery/delivery-picker";
 import { SORTS } from "../../src/components/storefront/catalog-menu";
 import { PromoBannerRail } from "../../src/components/storefront/promo-banner-rail";
+import { RecentlyViewed } from "../../src/components/catalog/recently-viewed";
 import { fetchCategories } from "../../src/lib/catalog-api";
 import { countNarrowing, useCatalogFilterStore } from "../../src/lib/catalog-filter-store";
 import { useCatalogProducts } from "../../src/lib/use-catalog-products";
@@ -97,6 +98,7 @@ export default function CatalogScreen() {
           keyExtractor={(item) => item.id}
           numColumns={2}
           ListHeaderComponent={<PromoBannerRail />}
+          ListFooterComponent={<RecentlyViewed />}
           contentContainerStyle={{ gap: 16, padding: 16 }}
           columnWrapperStyle={{ gap: 16 }}
           ListEmptyComponent={
