@@ -1,3 +1,4 @@
+/* global __dirname -- a CommonJS config file, which Node runs with __dirname defined */
 const fs = require("fs");
 const path = require("path");
 

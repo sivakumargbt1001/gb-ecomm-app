@@ -32,7 +32,6 @@ export default function CompleteProfileScreen() {
   const [channel, setChannel] = useState<OtpChannel>("whatsapp");
   const [invalid, setInvalid] = useState<string | null>(null);
 
-  const needEmail = !user?.email;
   const needPhone = !user?.phone || !user?.phoneVerified;
   // A number saved earlier without a code is proven rather than retyped.
   const phoneToVerify = phone || user?.phone || "";

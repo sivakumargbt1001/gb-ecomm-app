@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { ActivityIndicator, Animated, Easing, Image, Pressable, ScrollView, Text, View } from "react-native";
 import { Stack, router, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -50,8 +50,10 @@ const COPY: Record<Outcome, { title: string; body: string }> = {
 // Pops the status badge in and fades the card up, so the result reads as an
 // answer to what the shopper just did rather than as a page swap.
 function useEntrance(key: string) {
-  const scale = useRef(new Animated.Value(0.6)).current;
-  const fade = useRef(new Animated.Value(0)).current;
+  // Held in state with a lazy initialiser, so one value lives as long as the screen
+  // without reading a ref while rendering.
+  const [scale] = useState(() => new Animated.Value(0.6));
+  const [fade] = useState(() => new Animated.Value(0));
   useEffect(() => {
     scale.setValue(0.6);
     fade.setValue(0);
