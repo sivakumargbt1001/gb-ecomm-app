@@ -22,6 +22,7 @@ import { OrderItemReview } from "../../src/components/orders/order-item-review";
 import { ShipmentTimelines } from "../../src/components/orders/shipment-timelines";
 import { formatPaise } from "../../src/lib/catalog-api";
 import { useAuthStore } from "../../src/lib/auth-store";
+import { orderPaidByGiftCard } from "../../src/lib/gift-cards";
 import {
   formatOrderDate,
   orderStatusLabel,
@@ -135,6 +136,7 @@ export default function OrderDetailScreen() {
   const address = order.shippingAddress;
   const gst = includedGstInPaise(order);
   const refund = refundNotice(order);
+  const giftCardSplit = orderPaidByGiftCard(order);
 
   return (
     <ScrollView className="flex-1 bg-neutral-50" testID="order-detail">
@@ -246,6 +248,22 @@ export default function OrderDetailScreen() {
             {formatPaise(order.totalInPaise)}
           </Text>
         </View>
+        {giftCardSplit ? (
+          <>
+            <View className="flex-row items-center justify-between pt-2">
+              <Text className="text-sm text-neutral-600">Paid by gift card</Text>
+              <Text className="text-sm text-neutral-900" testID="order-gift-card">
+                −{formatPaise(giftCardSplit.giftCardInPaise)}
+              </Text>
+            </View>
+            <View className="flex-row items-center justify-between pt-2">
+              <Text className="text-sm text-neutral-600">Charged to your payment method</Text>
+              <Text className="text-sm text-neutral-900" testID="order-charged">
+                {formatPaise(giftCardSplit.chargedInPaise)}
+              </Text>
+            </View>
+          </>
+        ) : null}
         {/* Prices already include GST: this names the tax inside the total,
             the same figure the invoices break down. */}
         <Text className="pt-1 text-right text-xs text-neutral-500" testID="order-gst">

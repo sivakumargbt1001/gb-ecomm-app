@@ -16,6 +16,7 @@ import {
   type CartContactInput,
   type CheckoutResult,
   type CouponPreview,
+  type GiftCardSelection,
   canonicalStateName,
   formatPhone,
   isValidPhone,
@@ -36,6 +37,9 @@ import { appliedDiscount, checkoutCouponCode } from "../../src/lib/coupon";
 import { checkoutRedeemPoints, redeemedValueInPaise } from "../../src/lib/loyalty";
 import { priceBag, useDeliveryFeeRule } from "../../src/lib/delivery-fee";
 import { useLoyaltyBalance } from "../../src/lib/use-loyalty";
+import { payButtonLabel } from "../../src/lib/gift-cards";
+import { useGiftCardCheckout } from "../../src/lib/use-gift-cards";
+import { GiftCardField } from "../../src/components/checkout/gift-card-field";
 import { CouponField } from "../../src/components/checkout/coupon-field";
 import { LoyaltyField } from "../../src/components/checkout/loyalty-field";
 import { PhoneField } from "../../src/components/ui/phone-field";
@@ -157,7 +161,7 @@ export default function CheckoutScreen() {
             onPointsChange={setPoints}
             isLoading={isCheckoutLoading}
             onBack={() => setStep("address")}
-            onPay={async () => {
+            onPay={async (giftCards) => {
               setCheckoutLoading(true);
               try {
                 await setCartContact(savedContact!);
@@ -190,11 +194,12 @@ export default function CheckoutScreen() {
                   whatsappOptIn: savedContact!.whatsappOptIn ?? false,
                   ...(couponCode ? { couponCode } : {}),
                   ...(redeemPoints ? { redeemPoints } : {}),
+                  ...(giftCards ? { giftCards } : {}),
                 });
 
                 await refetch();
-                // A ₹0 order (coupon or points cover everything) is placed
-                // already paid.
+                // A ₹0 order (coupon, points or gift cards cover everything)
+                // is placed already paid.
                 if (!result.razorpay) {
                   showConfirmation(result, true);
                   return;
@@ -684,7 +689,7 @@ function ReviewStep({
   onPointsChange: (points: number) => void;
   isLoading: boolean;
   onBack: () => void;
-  onPay: () => void;
+  onPay: (giftCards: GiftCardSelection[] | undefined) => void;
 }) {
   const applied = appliedDiscount(coupon, cart.subtotalInPaise);
   // Points come off what the coupon left, the same order the server prices in.
@@ -697,6 +702,9 @@ function ReviewStep({
     applied.totalInPaise - pointsDiscountInPaise,
     useDeliveryFeeRule(),
   );
+  // Priced against what is left after coupon, points and delivery, the figure
+  // the server prices the cards against.
+  const gift = useGiftCardCheckout(payableInPaise);
 
   return (
     <KeyboardAwareScrollView
@@ -799,6 +807,25 @@ function ReviewStep({
             {formatPaise(payableInPaise)}
           </Text>
         </View>
+        {gift.giftCardInPaise > 0 ? (
+          <>
+            <View className="flex-row justify-between">
+              <Text className="text-sm text-neutral-600">Paid by gift card</Text>
+              <Text testID="checkout-gift-card" className="text-sm text-neutral-900">
+                −{formatPaise(gift.giftCardInPaise)}
+              </Text>
+            </View>
+            <View className="flex-row justify-between">
+              <Text className="text-base font-semibold text-neutral-900">To pay</Text>
+              <Text
+                testID="checkout-to-pay"
+                className="text-base font-semibold text-neutral-900"
+              >
+                {formatPaise(gift.toPayInPaise)}
+              </Text>
+            </View>
+          </>
+        ) : null}
         <Text className="text-right text-xs text-neutral-500">Inclusive of all taxes</Text>
       </View>
 
@@ -815,6 +842,8 @@ function ReviewStep({
         onPointsChange={onPointsChange}
       />
 
+      <GiftCardField state={gift} />
+
       <View className="flex-row gap-3">
         <Pressable
           onPress={onBack}
@@ -824,8 +853,8 @@ function ReviewStep({
           <Text className="text-base font-semibold text-neutral-700">Back</Text>
         </Pressable>
         <Pressable
-          onPress={onPay}
-          disabled={isLoading}
+          onPress={() => onPay(gift.selections)}
+          disabled={isLoading || gift.pricing}
           className="flex-1 items-center rounded-lg bg-orange-500 py-4 disabled:opacity-50"
           testID="pay-button"
         >
@@ -833,7 +862,7 @@ function ReviewStep({
             <ActivityIndicator color="white" />
           ) : (
             <Text className="text-base font-semibold text-white">
-              Pay {formatPaise(payableInPaise)}
+              {payButtonLabel(gift.toPayInPaise)}
             </Text>
           )}
         </Pressable>

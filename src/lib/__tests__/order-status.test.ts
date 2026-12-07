@@ -37,6 +37,7 @@ function order(overrides: Partial<Order> = {}): Order {
     ],
     status: "paid",
     paymentStatus: "paid",
+    giftCardInPaise: 0,
     subtotalInPaise: 90000,
     discountInPaise: 0,
     couponCode: null,

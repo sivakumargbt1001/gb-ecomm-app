@@ -41,6 +41,13 @@ const SECTIONS: { label: string; hint: string; href: Href; testID: string; icon:
     icon: "shield-checkmark-outline",
   },
   {
+    label: "Gift cards",
+    hint: "Your balance and how you have used it",
+    href: "/account/gift-cards",
+    testID: "account-gift-cards",
+    icon: "gift-outline",
+  },
+  {
     label: "Notifications",
     hint: "Offers and sales, order updates",
     href: "/account/notifications",

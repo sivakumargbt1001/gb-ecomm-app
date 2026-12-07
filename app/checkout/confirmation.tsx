@@ -7,6 +7,7 @@ import { awaitsPayment } from "@geekbase-labs/shared-types";
 
 import { OffersPrompt } from "../../src/components/offers-prompt";
 import { formatPaise } from "../../src/lib/catalog-api";
+import { orderPaidByGiftCard } from "../../src/lib/gift-cards";
 import { getOrder } from "../../src/lib/order-api";
 import { orderKey, useBuyAgain, usePayOrder } from "../../src/lib/use-orders";
 import { useTrackEvent } from "../../src/lib/use-track-event";
@@ -111,17 +112,19 @@ export default function OrderConfirmationScreen() {
   }, []);
 
   const serverPaid = order?.paymentStatus === "paid";
-  // A ₹0 order is placed already paid and goes through checkout with paid=1.
+  // An order with no Razorpay order to wait on, a ₹0 order or one a gift card
+  // covers in full, is placed already paid and goes through checkout with paid=1.
   const outcome: Outcome = serverPaid
     ? "paid"
     : clientPaid && order?.paymentStatus !== "failed"
       ? now - startedAt > PROCESSING_TIMEOUT_MS
         ? "delayed"
-        : total === "0"
+        : !razorpayOrderId
           ? "paid"
           : "processing"
       : "failed";
 
+  const giftCardSplit = order ? orderPaidByGiftCard(order) : null;
   const totalInPaise = Number(total);
   useTrackEvent(
     "order_placed",
@@ -252,8 +255,20 @@ export default function OrderConfirmationScreen() {
             <Row label="Order ID" value={orderId ? `#${orderId.slice(0, 8)}` : "—"} />
             {order || total ? (
               <Row
-                label="Amount"
-                value={formatPaise(order ? order.totalInPaise : Number(total))}
+                label={outcome === "failed" && giftCardSplit ? "Amount due" : "Amount"}
+                value={formatPaise(
+                  order
+                    ? outcome === "failed" && giftCardSplit
+                      ? giftCardSplit.chargedInPaise
+                      : order.totalInPaise
+                    : Number(total),
+                )}
+              />
+            ) : null}
+            {giftCardSplit && outcome !== "failed" ? (
+              <Row
+                label="Paid by gift card"
+                value={`−${formatPaise(giftCardSplit.giftCardInPaise)}`}
               />
             ) : null}
             {razorpayOrderId ? (
