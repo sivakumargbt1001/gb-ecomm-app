@@ -47,6 +47,7 @@ yarn-error.*
 .maestro/.search-seed.env
 .maestro/.custom-fields-seed.env
 .maestro/.coupon-seed.env
+.maestro/.gift-card-seed.env
 
 # Local Expo env; EXPO_PUBLIC_* values are set per build, not committed.
 .env

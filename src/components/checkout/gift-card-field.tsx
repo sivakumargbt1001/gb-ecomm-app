@@ -60,7 +60,7 @@ export function GiftCardField({ state }: { state: GiftCardCheckoutState }) {
       {state.codes.map((code) => (
         <View key={code} testID="gift-card-typed" className="flex-row items-center justify-between">
           <Text className="font-mono text-xs text-neutral-700">{formatGiftCardCode(code)}</Text>
-          <Pressable onPress={() => state.removeCode(code)} hitSlop={6}>
+          <Pressable testID="gift-card-typed-remove" onPress={() => state.removeCode(code)} hitSlop={6}>
             <Text className="text-xs font-semibold text-neutral-800 underline">Remove</Text>
           </Pressable>
         </View>

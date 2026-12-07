@@ -1,0 +1,331 @@
+# Phase 19.6 — Gift cards at mobile checkout (Maestro)
+#
+# A card is issued by an admin and a paid order needs Razorpay, so none of the
+# money story is reachable from the app. `scripts/seed-gift-cards.mjs` builds the
+# shopper this flow signs in as and proves the server's half over the API (the
+# split between card and Razorpay, a card spent when the order is placed, the
+# return on cancel, a guest refused). This flow covers what the app itself owns:
+# listing the cards and their history, offering them at checkout, pricing the
+# remainder, refusing a bad code, and placing an order a card covers in full.
+#
+# What the seed leaves:
+#   - card A, ₹400, linked to the shopper (a cancelled order returned it);
+#   - card B, ₹1,000, someone else's: the only way to spend it is to type its code.
+# The product costs ₹1,000 with no delivery fee (the seed checks the order total,
+# so a fee would fail the seed, not this flow).
+#
+# Prerequisites:
+#   - a backend with ENVIRONMENT=development on a database you can write to, and
+#     the app built against it (EXPO_PUBLIC_API_BASE_URL), with ordering switched
+#     on (settings.ordersEnabled);
+#   - the app (com.pimkart.app) installed on a simulator/emulator.
+#
+# This flow USES UP card B, so it runs once per seed.
+#
+# Run:
+#   API_BASE_URL=http://127.0.0.1:8788 node .maestro/scripts/seed-gift-cards.mjs
+#   maestro test -e GIFT_EMAIL=... -e GIFT_PASSWORD=... -e GIFT_PRODUCT="Giftcard Test Item" \
+#     -e GIFT_CARD_A_ID=... -e GIFT_CARD_A_LAST4=... -e GIFT_CARD_B_CODE=... \
+#     .maestro/gift-cards.yaml            # the seed prints this line filled in
+#   API_BASE_URL=http://127.0.0.1:8788 node .maestro/scripts/seed-gift-cards.mjs --reset
+#
+# Razorpay is deliberately never opened: the part-paid case stops at the pay
+# button and asserts the amount it offers to charge, and the order that is placed
+# is one a card covers in full, which has no Razorpay order.
+appId: com.pimkart.app
+---
+- launchApp:
+    clearState: true
+
+# 1. Sign in. A card belongs to a shopper — everything below is invisible to a
+#    guest, and the field is not even drawn for one.
+- tapOn: "Account"
+- tapOn: "Log In"
+# Sign-in opens on the mobile/OTP tab; this shopper signs in by email.
+- tapOn: "Email"
+- tapOn:
+    id: "login-email"
+- inputText: ${GIFT_EMAIL}
+- tapOn:
+    id: "login-password"
+- inputText: ${GIFT_PASSWORD}
+- hideKeyboard
+- tapOn:
+    id: "login-submit"
+- assertVisible:
+    id: "product-list"
+
+# 2. The Gift cards screen lists the shopper's own card, with its balance. Card
+#    B is someone else's, so it is not here.
+- tapOn: "Account"
+- scrollUntilVisible:
+    element:
+      id: "account-gift-cards"
+- tapOn:
+    id: "account-gift-cards"
+- assertVisible:
+    id: "gift-card-row"
+- assertVisible: "Gift card ending ${GIFT_CARD_A_LAST4}"
+- assertVisible:
+    id: "gift-card-balance"
+    text: ".*₹400.00.*"
+- assertVisible:
+    id: "gift-card-status"
+    text: "Active"
+- assertNotVisible:
+    id: "gift-card-history"
+
+# Opening the card shows why it holds ₹400: issued, spent on an order, and
+# returned when that order was cancelled.
+- tapOn:
+    id: "gift-card-toggle"
+- assertVisible:
+    id: "gift-card-history"
+- assertVisible: "Added to your card"
+- assertVisible: "Used on an order"
+- assertVisible: "Returned: the order was cancelled"
+- back
+
+# 3. Put the ₹1,000 seeded product in the cart.
+- tapOn:
+    id: "tab-home"
+- assertVisible:
+    id: "product-list"
+# Reached by search: the shared catalogue is too big to scroll Home for it.
+- tapOn:
+    id: "search-bar"
+- tapOn:
+    id: "search-input"
+- inputText: ${GIFT_PRODUCT}
+- pressKey: Enter
+- assertVisible:
+    id: "search-results"
+# The box holds the same words, so tap the card, not the text.
+- tapOn:
+    id: "product-card"
+- assertVisible:
+    id: "product-detail"
+- tapOn:
+    id: "add-to-cart-button"
+
+# 4. Cart -> checkout.
+- tapOn: "Cart"
+- assertVisible:
+    id: "cart-item"
+- tapOn:
+    id: "checkout-button"
+
+# 5. Contact step.
+- tapOn:
+    id: "contact-email"
+- eraseText
+- inputText: ${GIFT_EMAIL}
+- hideKeyboard
+- tapOn:
+    id: "contact-next"
+
+# 6. Address step. A rerun finds the address the last run saved to this account
+#    and offers it; a first run fills the form.
+- runFlow:
+    when:
+      visible:
+        id: "saved-address-step"
+    commands:
+      - tapOn:
+          id: "use-saved-address"
+- runFlow:
+    when:
+      visible:
+        id: "address-fullName"
+    commands:
+      - tapOn:
+          id: "address-fullName"
+      - inputText: "Asha Rao"
+      # The +91 is fixed beside the field; only the ten digits are typed.
+      - tapOn:
+          id: "address-phone"
+      - inputText: "9876543210"
+      - tapOn:
+          id: "address-line1"
+      - inputText: "1 MG Road"
+      - tapOn:
+          id: "address-city"
+      - inputText: "Bengaluru"
+      # State is picked from a list (it decides CGST+SGST or IGST on the invoice).
+      - hideKeyboard
+      - scrollUntilVisible:
+          element:
+            id: "address-state"
+      - tapOn:
+          id: "address-state"
+      - scrollUntilVisible:
+          element:
+            id: "address-state-option-29"
+      - tapOn:
+          id: "address-state-option-29"
+      # The picker leaves no keyboard open; hideKeyboard here would press Back.
+      - scrollUntilVisible:
+          element:
+            id: "address-postalCode"
+      - tapOn:
+          id: "address-postalCode"
+      - inputText: "560001"
+      - hideKeyboard
+      - tapOn:
+          id: "address-next"
+
+# 7. Review step: the card is offered, and nothing is taken off until it is chosen.
+- assertVisible:
+    id: "checkout-total"
+    text: "₹1,000.00"
+- scrollUntilVisible:
+    element:
+      id: "gift-card-field"
+- assertVisible: "Gift card ending ${GIFT_CARD_A_LAST4}"
+- assertNotVisible:
+    id: "gift-card-error"
+
+# 8. Choosing card A takes ₹400 off, and the button quotes the remainder.
+- tapOn:
+    id: "gift-card-toggle-${GIFT_CARD_A_ID}"
+- assertVisible:
+    id: "gift-card-amount-${GIFT_CARD_A_ID}"
+    text: ".*₹400.00.*"
+- scrollUntilVisible:
+    element:
+      id: "checkout-gift-card"
+    direction: UP
+- assertVisible:
+    id: "checkout-gift-card"
+    text: ".*₹400.00.*"
+# The total is the order's value; "To pay" is what Razorpay would be asked for.
+- assertVisible:
+    id: "checkout-total"
+    text: "₹1,000.00"
+- assertVisible:
+    id: "checkout-to-pay"
+    text: "₹600.00"
+- scrollUntilVisible:
+    element:
+      id: "pay-button"
+- assertVisible:
+    id: "pay-button"
+    text: "Pay ₹600.00"
+
+# Un-choosing it puts the full price back.
+- scrollUntilVisible:
+    element:
+      id: "gift-card-field"
+    direction: UP
+- tapOn:
+    id: "gift-card-toggle-${GIFT_CARD_A_ID}"
+- assertNotVisible:
+    id: "gift-card-amount-${GIFT_CARD_A_ID}"
+- scrollUntilVisible:
+    element:
+      id: "pay-button"
+- assertVisible:
+    id: "pay-button"
+    text: "Pay ₹1,000.00"
+
+# 9. A code that cannot be a card is refused before the server sees it; one that
+#    looks right but nobody issued is refused by the server. Neither stands in the
+#    way of paying in full. (That the server refuses a card it should not take is
+#    asserted by the seed script, past the UI.)
+- scrollUntilVisible:
+    element:
+      id: "gift-card-code-input"
+    direction: UP
+- tapOn:
+    id: "gift-card-code-input"
+- inputText: "ABC"
+- hideKeyboard
+- tapOn:
+    id: "gift-card-add"
+- assertVisible:
+    id: "gift-card-error"
+    text: "Enter the 16-character code from your gift card"
+
+- tapOn:
+    id: "gift-card-code-input"
+- eraseText
+- inputText: "ABCD-EFGH-JKMN-PQRS"
+- hideKeyboard
+- tapOn:
+    id: "gift-card-add"
+- assertVisible:
+    id: "gift-card-typed-remove"
+- assertVisible:
+    id: "gift-card-error"
+    text: "Gift card not found"
+- scrollUntilVisible:
+    element:
+      id: "pay-button"
+- assertVisible:
+    id: "pay-button"
+    text: "Pay ₹1,000.00"
+
+- scrollUntilVisible:
+    element:
+      id: "gift-card-typed-remove"
+    direction: UP
+- tapOn:
+    id: "gift-card-typed-remove"
+- assertNotVisible:
+    id: "gift-card-typed-remove"
+- assertNotVisible:
+    id: "gift-card-error"
+
+# 10. Card B by its code covers the whole order: nothing is left to pay, so the
+#     button says so.
+- tapOn:
+    id: "gift-card-code-input"
+- eraseText
+- inputText: ${GIFT_CARD_B_CODE}
+- hideKeyboard
+- tapOn:
+    id: "gift-card-add"
+- scrollUntilVisible:
+    element:
+      id: "checkout-gift-card"
+    direction: UP
+- assertVisible:
+    id: "checkout-gift-card"
+    text: ".*₹1,000.00.*"
+- assertVisible:
+    id: "checkout-to-pay"
+    text: "₹0.00"
+- scrollUntilVisible:
+    element:
+      id: "pay-button"
+- assertVisible:
+    id: "pay-button"
+    text: "Place order"
+
+# 11. Place it. There is no Razorpay order to open, so this goes straight to a
+#     confirmation that reads paid, with the card's share shown.
+- tapOn:
+    id: "pay-button"
+- extendedWaitUntil:
+    visible:
+      id: "order-confirmation"
+    timeout: 30000
+- assertVisible:
+    id: "status-paid"
+- assertVisible: "Paid by gift card"
+- assertVisible: "−₹1,000.00"
+
+# 12. The order itself says the same: the card paid all of it, nothing was charged.
+- tapOn:
+    id: "view-order"
+- assertVisible:
+    id: "order-detail"
+- scrollUntilVisible:
+    element:
+      id: "order-gift-card"
+- assertVisible:
+    id: "order-gift-card"
+    text: "−₹1,000.00"
+- assertVisible:
+    id: "order-charged"
+    text: "₹0.00"
