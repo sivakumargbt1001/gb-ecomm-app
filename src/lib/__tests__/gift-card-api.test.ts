@@ -20,6 +20,7 @@ const CARD: GiftCard = {
   source: "admin",
   partnerId: null,
   sourceRef: null,
+  issuerName: null,
   status: "active",
   expiresAt: "2027-06-01T00:00:00.000Z",
   createdAt: "2026-12-01T00:00:00.000Z",

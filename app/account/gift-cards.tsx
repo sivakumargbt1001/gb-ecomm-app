@@ -5,7 +5,12 @@ import type { GiftCard } from "@geekbase-labs/shared-types";
 
 import { SignInRequired } from "../../src/components/account/sign-in-required";
 import { formatPaise } from "../../src/lib/catalog-api";
-import { giftCardStatusLabel, giftCardTransactionLabel, signedRupees } from "../../src/lib/gift-cards";
+import {
+  giftCardStatusLabel,
+  giftCardTransactionLabel,
+  issuerLine,
+  signedRupees,
+} from "../../src/lib/gift-cards";
 import { formatOrderDate } from "../../src/lib/order-status";
 import { useGiftCardTransactions, useMyGiftCards } from "../../src/lib/use-gift-cards";
 
@@ -69,6 +74,7 @@ function CardRow({ card }: { card: GiftCard }) {
   const [open, setOpen] = useState(false);
   const history = useGiftCardTransactions(card.id, open);
   const usable = card.status === "active";
+  const issuer = issuerLine(card.issuerName);
 
   return (
     <View testID="gift-card-row" className="rounded-2xl bg-white p-4 shadow-sm">
@@ -90,6 +96,11 @@ function CardRow({ card }: { card: GiftCard }) {
             {giftCardStatusLabel(card.status)}
           </Text>
         </View>
+        {issuer ? (
+          <Text testID="gift-card-issuer" className="text-xs text-neutral-500">
+            {issuer}
+          </Text>
+        ) : null}
         <Text testID="gift-card-balance" className="text-2xl font-extrabold text-neutral-900">
           {formatPaise(card.balanceInPaise)}
         </Text>

@@ -3,6 +3,7 @@ import { Pressable, Switch, Text, TextInput, View } from "react-native";
 import { formatGiftCardCode } from "@geekbase-labs/shared-types";
 
 import { formatPaise } from "../../lib/catalog-api";
+import { issuerLine } from "../../lib/gift-cards";
 import { formatOrderDate } from "../../lib/order-status";
 import type { GiftCardCheckoutState } from "../../lib/use-gift-cards";
 
@@ -39,6 +40,9 @@ export function GiftCardField({ state }: { state: GiftCardCheckoutState }) {
         >
           <View className="flex-1">
             <Text className="text-sm text-neutral-900">Gift card ending {card.codeLast4}</Text>
+            {issuerLine(card.issuerName) ? (
+              <Text className="text-xs text-neutral-500">{issuerLine(card.issuerName)}</Text>
+            ) : null}
             <Text className="text-xs text-neutral-500">
               {formatPaise(card.balanceInPaise)} left · expires {formatOrderDate(card.expiresAt)}
             </Text>

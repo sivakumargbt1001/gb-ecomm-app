@@ -5,6 +5,7 @@ import {
   checkoutGiftCards,
   giftCardStatusLabel,
   giftCardTransactionLabel,
+  issuerLine,
   orderPaidByGiftCard,
   parseCodeDraft,
   payButtonLabel,
@@ -28,6 +29,7 @@ function card(overrides: Partial<GiftCard> = {}): GiftCard {
     source: "admin",
     partnerId: null,
     sourceRef: null,
+    issuerName: null,
     status: "active",
     expiresAt: "2027-06-01T00:00:00.000Z",
     createdAt: "2026-12-01T00:00:00.000Z",
@@ -167,5 +169,19 @@ describe("labels", () => {
   it("signs an amount with a true minus", () => {
     expect(signedRupees(40_000)).toBe("+₹400.00");
     expect(signedRupees(-40_000)).toBe("−₹400.00");
+  });
+});
+
+describe("issuerLine", () => {
+  it("says who a partner's card is from, in the words a shopper reads", () => {
+    expect(issuerLine("Acme Learning")).toBe("From Acme Learning");
+  });
+
+  it("says nothing for the store's own cards, so no screen draws an empty 'From'", () => {
+    expect(issuerLine(null)).toBeNull();
+  });
+
+  it("says nothing for a name that is only spaces", () => {
+    expect(issuerLine("   ")).toBeNull();
   });
 });

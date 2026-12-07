@@ -76,6 +76,13 @@ export function orderPaidByGiftCard(order: {
   };
 }
 
+// Who a partner's card is from, for wherever a shopper sees it. Nothing for the
+// store's own cards, so no screen has to draw an empty "From".
+export function issuerLine(issuerName: string | null): string | null {
+  const name = issuerName?.trim();
+  return name ? `From ${name}` : null;
+}
+
 const STATUS_LABELS: Record<GiftCard["status"], string> = {
   active: "Active",
   exhausted: "Used up",
