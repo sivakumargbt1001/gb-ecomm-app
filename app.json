@@ -87,6 +87,7 @@
         }
       ],
       "expo-font",
+      "./plugins/with-optional-camera",
       "expo-video"
     ],
     "extra": {
