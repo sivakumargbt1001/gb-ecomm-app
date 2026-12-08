@@ -31,6 +31,18 @@ export function usePhoneOtpRequired(): boolean {
   return data?.phoneOtpRequired ?? true;
 }
 
+// Whether codes may go by SMS. Off until a super admin switches it on, and
+// off while the settings load, so a shopper is never offered a text that the
+// backend would refuse.
+export function useSmsOtpEnabled(): boolean {
+  const { data } = useQuery({
+    queryKey: SITE_SETTINGS_QUERY_KEY,
+    queryFn: fetchSiteSettings,
+    staleTime: 5 * 60 * 1000,
+  });
+  return data?.smsOtpEnabled ?? false;
+}
+
 export function SiteThemeProvider({ children }: { children: ReactNode }) {
   const { data } = useQuery({
     queryKey: SITE_SETTINGS_QUERY_KEY,

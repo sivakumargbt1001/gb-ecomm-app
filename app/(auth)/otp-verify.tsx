@@ -9,7 +9,7 @@ import { requestOtp, verifyOtp } from "../../src/lib/auth-api";
 import { setAuthToken } from "../../src/lib/api-client";
 import { useAuthStore } from "../../src/lib/auth-store";
 import { routeAfterLogin } from "../../src/lib/profile-setup";
-import { usePhoneOtpRequired } from "../../src/lib/site-theme-context";
+import { usePhoneOtpRequired, useSmsOtpEnabled } from "../../src/lib/site-theme-context";
 import { saveTokens } from "../../src/lib/token-storage";
 import {
   canResend,
@@ -43,6 +43,7 @@ export default function OtpVerifyScreen() {
   const [channel, setChannel] = useState<OtpChannel>(initialChannel);
   const setUser = useAuthStore((state) => state.setUser);
   const phoneOtpRequired = usePhoneOtpRequired();
+  const smsOtpEnabled = useSmsOtpEnabled();
   const [code, setCode] = useState("");
   const [timer, setTimer] = useState<OtpTimerState>(() => createOtpTimerState());
 
@@ -154,7 +155,7 @@ export default function OtpVerifyScreen() {
           </Text>
         </Pressable>
 
-        {channel === "whatsapp" ? (
+        {channel === "whatsapp" && smsOtpEnabled ? (
           <>
             <View className="w-full flex-row items-center gap-3 py-1">
               <View className="h-px flex-1 bg-gray-200" />

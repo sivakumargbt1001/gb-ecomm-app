@@ -20,7 +20,7 @@ import {
 import { apiFetch } from "../../src/lib/api-client";
 import { useAuthStore } from "../../src/lib/auth-store";
 import { needsProfileSetup } from "../../src/lib/profile-setup";
-import { usePhoneOtpRequired } from "../../src/lib/site-theme-context";
+import { usePhoneOtpRequired, useSmsOtpEnabled } from "../../src/lib/site-theme-context";
 
 type Step = "details" | "phone-code" | "email-link";
 
@@ -33,6 +33,7 @@ export default function CompleteProfileScreen() {
   const status = useAuthStore((state) => state.status);
   const setUser = useAuthStore((state) => state.setUser);
   const phoneOtpRequired = usePhoneOtpRequired();
+  const smsOtpEnabled = useSmsOtpEnabled();
 
   const [step, setStep] = useState<Step>("details");
   const [name, setName] = useState(user?.name ?? "");
@@ -160,15 +161,18 @@ export default function CompleteProfileScreen() {
             {confirmPhone.isPending ? "Verifying…" : "Verify"}
           </Text>
         </Pressable>
-        <Pressable
-          onPress={() => sendProof.mutate(channel === "whatsapp" ? "sms" : "whatsapp")}
-          disabled={sendProof.isPending}
-          className={secondaryButtonClass}
-        >
-          <Text className="font-semibold text-gray-900">
-            {channel === "whatsapp" ? "Send code by SMS instead" : "Send code on WhatsApp instead"}
-          </Text>
-        </Pressable>
+        {/* No SMS offered until a super admin switches SMS codes on. */}
+        {smsOtpEnabled || channel === "sms" ? (
+          <Pressable
+            onPress={() => sendProof.mutate(channel === "whatsapp" ? "sms" : "whatsapp")}
+            disabled={sendProof.isPending}
+            className={secondaryButtonClass}
+          >
+            <Text className="font-semibold text-gray-900">
+              {channel === "whatsapp" ? "Send code by SMS instead" : "Send code on WhatsApp instead"}
+            </Text>
+          </Pressable>
+        ) : null}
         <Pressable onPress={() => setStep("details")}>
           <Text className="text-center text-sm text-gray-500">Change number</Text>
         </Pressable>
