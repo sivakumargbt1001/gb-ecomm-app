@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { router } from "expo-router";
 import * as Notifications from "expo-notifications";
+import * as SecureStore from "expo-secure-store";
 
 import { useAuthStore } from "./auth-store";
 import {
@@ -11,26 +12,33 @@ import {
 import { useCatalogFilterStore } from "./catalog-filter-store";
 import { orderRouteForPushUrl } from "./push-navigation";
 import { siteLinkTarget } from "./site-links";
-import { registerDeviceForPush } from "./push-registration";
+import { hasOffersConsent } from "./push-consent";
+import { registerDeviceForPush, registerGuestDeviceForPush, withoutAsking } from "./push-registration";
 import { usePushStore } from "./push-store";
 
-// Registration follows the session rather than the launch: a guest has no
-// account to attach a device to, and the token is only useful once the backend
-// knows whose orders it belongs to.
+// Registration follows the session. Signed in, the phone is filed under the
+// account, for order updates and (if they agreed) offers. Signed out, it is
+// filed as a guest's only if they said yes to sale alerts on this phone.
+// Neither ever shows Android's prompt: the "Don't miss a sale" card asks first.
 export function usePushRegistration(): void {
   const status = useAuthStore((state) => state.status);
   const registeredToken = usePushStore((state) => state.token);
 
   useEffect(() => {
-    if (status !== "authenticated" || registeredToken) return;
+    if (status === "loading") return;
 
     async function register() {
       configureForegroundNotifications();
       await ensureAndroidChannel();
-      await registerDeviceForPush(expoPushTokenDeps());
+      const deps = withoutAsking(expoPushTokenDeps());
+      if (status === "authenticated") {
+        if (!registeredToken) await registerDeviceForPush(deps);
+        return;
+      }
+      if (await hasOffersConsent(SecureStore)) await registerGuestDeviceForPush(deps);
     }
 
-    void register();
+    void register().catch(() => {});
   }, [status, registeredToken]);
 
   useEffect(() => {

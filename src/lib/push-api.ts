@@ -27,3 +27,13 @@ export async function removePushDevice(token: string): Promise<void> {
     method: "DELETE",
   });
 }
+
+// A guest's phone, after they said yes to sale and new-arrival alerts. No
+// login: the backend keeps the token only as that consent.
+export async function registerGuestPushDevice(input: RegisterPushDevice): Promise<void> {
+  await apiFetch("/api/notifications/devices/guest", { method: "POST", body: input });
+}
+
+export async function removeGuestPushDevice(token: string): Promise<void> {
+  await apiFetch(`/api/notifications/devices/guest/${encodeURIComponent(token)}`, { method: "DELETE" });
+}

@@ -53,7 +53,7 @@ export function PickedForYou() {
 
   return (
     <View testID="picked-for-you" className="mb-4 gap-3">
-      <Text className="text-lg font-extrabold text-[#14213d]">Picked for you</Text>
+      <Text className="text-lg font-extrabold text-[#0b1f5c]">Picked for you</Text>
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}

@@ -76,16 +76,19 @@ export async function apiFetch<TResponse>(
   options: ApiRequestOptions = {},
 ): Promise<TResponse> {
   const { body, headers, ...rest } = options;
+  // A form is sent as it is: the runtime adds its own multipart Content-Type,
+  // with the boundary, and a JSON one here would break the upload.
+  const isForm = typeof FormData !== "undefined" && body instanceof FormData;
 
   const send = () =>
     fetch(`${API_BASE_URL}${path}`, {
       ...rest,
       headers: {
-        "Content-Type": "application/json",
+        ...(isForm ? {} : { "Content-Type": "application/json" }),
         ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
         ...headers,
       },
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body: body === undefined ? undefined : isForm ? (body as FormData) : JSON.stringify(body),
     });
 
   let response = await send();

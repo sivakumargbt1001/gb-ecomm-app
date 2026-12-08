@@ -1,0 +1,28 @@
+appId: com.pimkart.app
+name: Update prompt - a newer build is out
+# Needs the local site settings to name a latest build above this APK's
+# (a local build is build 1), with no minimum, e.g.
+#   update site_settings set latest_app_build = 2, min_app_build = null;
+# and put back to null afterwards.
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "app-update"
+    timeout: 20000
+- assertVisible:
+    id: "app-update-now"
+# Later puts it off for a day for this build.
+- tapOn:
+    id: "app-update-later"
+- assertNotVisible:
+    id: "app-update"
+- stopApp
+- launchApp
+- assertVisible:
+    id: "product-list"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "app-update"

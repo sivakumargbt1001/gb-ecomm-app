@@ -56,13 +56,13 @@ export default function OnboardingScreen() {
     <View className="flex-1 bg-white" testID="onboarding">
       <Stack.Screen options={{ headerShown: false }} />
       <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 64, paddingBottom: 24 }}>
-        <Text className="text-3xl font-extrabold text-[#14213d]">What are you into?</Text>
+        <Text className="text-3xl font-extrabold text-[#0b1f5c]">What are you into?</Text>
         <Text className="mt-2 text-base leading-6 text-neutral-500">
           Pick a few and we&apos;ll show you the good stuff first. You can change this any time.
         </Text>
 
         {categories.isLoading ? (
-          <ActivityIndicator color="#f97316" className="mt-12" />
+          <ActivityIndicator color="#f96a0b" className="mt-12" />
         ) : (
           <View className="mt-6 flex-row flex-wrap gap-3">
             {tiles.map((category) => {
@@ -88,7 +88,7 @@ export default function OnboardingScreen() {
                         resizeMode="cover"
                       />
                     ) : iconFor(category.name) ? (
-                      <Ionicons name={iconFor(category.name)!} size={44} color="#fb923c" />
+                      <Ionicons name={iconFor(category.name)!} size={44} color="#fb8436" />
                     ) : (
                       <Text className="text-4xl font-extrabold text-orange-300">
                         {category.name.charAt(0).toUpperCase()}

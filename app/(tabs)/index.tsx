@@ -42,7 +42,7 @@ export default function CatalogScreen() {
       {theme.announcement ? (
         <Text
           testID="header-announcement"
-          className="bg-[#14213d] px-4 py-2 text-center text-xs font-medium tracking-wide text-orange-200"
+          className="bg-[#0b1f5c] px-4 py-2 text-center text-xs font-medium tracking-wide text-orange-200"
         >
           {theme.announcement}
         </Text>
@@ -59,7 +59,7 @@ export default function CatalogScreen() {
         accessibilityLabel="Open menu"
         className="flex-row items-center justify-between px-4 py-3"
       >
-        <Text className="text-lg font-extrabold text-[#14213d]" numberOfLines={1}>
+        <Text className="text-lg font-extrabold text-[#0b1f5c]" numberOfLines={1}>
           {selectedCategory?.name ?? "All products"}
           {narrowed > 0 ? (
             <Text testID="catalog-narrowing-count" className="text-neutral-500">
@@ -84,7 +84,7 @@ export default function CatalogScreen() {
 
       {productsQuery.isLoading ? (
         <View className="flex-1 items-center justify-center">
-          <ActivityIndicator color="#f97316" />
+          <ActivityIndicator color="#f96a0b" />
         </View>
       ) : productsQuery.isError ? (
         <View className="flex-1 items-center justify-center px-6">

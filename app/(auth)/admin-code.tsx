@@ -66,7 +66,7 @@ export default function AdminCodeScreen() {
       <View className="space-y-1">
         <Text className="text-center text-2xl font-bold text-gray-900">Check your email</Text>
         <Text className="text-center text-sm text-gray-500">
-          For admin accounts we also need a sign-in code. We&apos;ve emailed one to
+          For staff and seller accounts we also need a sign-in code. We&apos;ve emailed one to
         </Text>
         <Text className="text-center text-sm font-semibold text-gray-900" testID="admin-code-email">
           {email}

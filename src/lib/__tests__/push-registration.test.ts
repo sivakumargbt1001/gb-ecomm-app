@@ -1,9 +1,11 @@
-import { registerPushDevice, removePushDevice } from "../push-api";
+import { registerGuestPushDevice, registerPushDevice, removePushDevice } from "../push-api";
 import {
   detachPushDevice,
   pushPlatformFor,
   registerDeviceForPush,
+  registerGuestDeviceForPush,
   resolvePushToken,
+  withoutAsking,
   unregisterDeviceForPush,
   type PushTokenDeps,
 } from "../push-registration";
@@ -164,5 +166,21 @@ describe("detachPushDevice", () => {
     await detachPushDevice();
 
     expect(mockRemove).not.toHaveBeenCalled();
+  });
+});
+
+describe("guest registration and asking", () => {
+  const mockGuest = registerGuestPushDevice as jest.MockedFunction<typeof registerGuestPushDevice>;
+
+  it("files a guest's phone after they said yes", async () => {
+    mockGuest.mockResolvedValue(undefined);
+    expect(await registerGuestDeviceForPush(deps({ os: "android" }))).toBe(TOKEN);
+    expect(mockGuest).toHaveBeenCalledWith({ token: TOKEN, platform: "android" });
+  });
+
+  it("never shows Android's prompt when registering in the background", async () => {
+    const d = deps({ getPermissions: jest.fn().mockResolvedValue("undetermined") });
+    expect(await resolvePushToken(withoutAsking(d))).toBeNull();
+    expect(d.requestPermissions).not.toHaveBeenCalled();
   });
 });

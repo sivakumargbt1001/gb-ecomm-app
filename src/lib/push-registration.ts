@@ -1,6 +1,6 @@
 import type { PushPlatform } from "@geekbase-labs/shared-types";
 
-import { registerPushDevice, removePushDevice } from "./push-api";
+import { registerGuestPushDevice, registerPushDevice, removePushDevice } from "./push-api";
 import { usePushStore } from "./push-store";
 
 export type PushPermissionStatus = "granted" | "denied" | "undetermined";
@@ -54,6 +54,26 @@ export async function registerDeviceForPush(
     return token;
   } catch {
     // Push is an extra; a store that cannot register one still sells.
+    return null;
+  }
+}
+
+// The same steps without ever showing Android's prompt: for registering in the
+// background, when the shopper has already answered it.
+export function withoutAsking(deps: PushTokenDeps): PushTokenDeps {
+  return { ...deps, requestPermissions: deps.getPermissions };
+}
+
+// A guest's phone, registered only after they said yes to sale alerts.
+export async function registerGuestDeviceForPush(deps: PushTokenDeps): Promise<string | null> {
+  const platform = pushPlatformFor(deps.os);
+  if (!platform) return null;
+  const token = await resolvePushToken(deps);
+  if (!token) return null;
+  try {
+    await registerGuestPushDevice({ token, platform });
+    return token;
+  } catch {
     return null;
   }
 }

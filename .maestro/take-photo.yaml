@@ -1,0 +1,51 @@
+# Subflow: tap the button with id ${BUTTON}, take a photo in the system camera,
+# and wait for it to upload. Used by sourcing.yaml.
+#
+# The emulator's camera app (com.android.camera2) shows a virtual scene; its
+# shutter, then its tick, hand the photo back to PimKart.
+appId: com.pimkart.app
+---
+- scrollUntilVisible:
+    element:
+      id: ${BUTTON}
+    centerElement: true
+- tapOn:
+    id: ${BUTTON}
+# Camera and location permission prompts show on the first photo only.
+- repeat:
+    times: 2
+    commands:
+      - runFlow:
+          when:
+            visible: "While using the app"
+          commands:
+            - tapOn: "While using the app"
+      - runFlow:
+          when:
+            visible: "Allow"
+          commands:
+            - tapOn: "Allow"
+# The camera app's first-run tips.
+- runFlow:
+    when:
+      visible: "NEXT"
+    commands:
+      - tapOn: "NEXT"
+- extendedWaitUntil:
+    visible:
+      id: "com.android.camera2:id/shutter_button"
+    timeout: 20000
+- tapOn:
+    id: "com.android.camera2:id/shutter_button"
+- extendedWaitUntil:
+    visible:
+      id: "com.android.camera2:id/done_button"
+    timeout: 15000
+- tapOn:
+    id: "com.android.camera2:id/done_button"
+# Back in PimKart: the button reads "Saving photo…" until the upload lands.
+- extendedWaitUntil:
+    notVisible: "Saving photo…"
+    timeout: 45000
+# A photo without a location is refused by the app, not saved.
+- assertNotVisible: "Could not find where you are.*"

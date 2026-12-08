@@ -22,7 +22,7 @@ export function GuestPrompt({
           <Ionicons name={icon} size={30} color="#FFFFFF" />
         </View>
       </View>
-      <Text className="mt-6 text-center text-xl font-extrabold text-[#14213d]">{title}</Text>
+      <Text className="mt-6 text-center text-xl font-extrabold text-[#0b1f5c]">{title}</Text>
       <Text className="mt-2 text-center text-sm leading-5 text-neutral-500">{message}</Text>
       {perks.length > 0 ? (
         <View className="mt-5 gap-2 self-stretch rounded-2xl bg-neutral-50 p-4">

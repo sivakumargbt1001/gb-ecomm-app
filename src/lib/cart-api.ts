@@ -1,3 +1,4 @@
+import { filePart } from "./file-part";
 import type {
   AddCartItemInput,
   Address,
@@ -123,11 +124,7 @@ export async function uploadOptionFile(file: {
 }): Promise<{ url: string; key: string }> {
   const headers = await guestHeaders();
   const formData = new FormData();
-  formData.append("file", {
-    uri: file.uri,
-    name: file.name,
-    type: file.type,
-  } as unknown as Blob);
+  formData.append("file", filePart(file.uri, file.name, file.type));
 
   const response = await fetch(
     `${API_BASE_URL}/api/cart/uploads`,

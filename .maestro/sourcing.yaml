@@ -1,0 +1,326 @@
+# Phase 20.5 — Sourcing, part 2 of 2 (Maestro)
+#
+# Runs straight after sourcing-sign-in.yaml, on the code screen it leaves open.
+# A source admin finds the Sourcing row on Account, sees a supplier someone else
+# added as read-only, adds their own supplier with one-tap GPS, logs a material
+# and a price, photographs the shop and the material with the camera, takes
+# their own photo and submits it for review. Until a super admin approves it,
+# it stays out of Compare prices.
+#
+# Prerequisites (besides part 1's):
+#   - a supplier added by ANOTHER person, named ${OTHER_SOURCE};
+#   - the emulator's location set somewhere in India, e.g.
+#     adb emu geo fix 78.1460 11.6643   (longitude first);
+#     every photo is taken at that spot, so all count as "at the shop";
+#   - the emulator's stock camera app (com.android.camera2), see take-photo.yaml.
+#
+# Run:
+#   maestro test -e SRC_CODE=123456 -e OTHER_SOURCE="QA Cotton Mills" \
+#     -e NEW_SOURCE="QA Salem Weavers" -e MATERIAL="QA Handloom saree" \
+#     .maestro/sourcing.yaml
+#
+# Use a new NEW_SOURCE and MATERIAL each run, or delete the last run's supplier.
+appId: com.pimkart.app
+---
+# Relaunch only on a rerun: the code screen lives in memory, so relaunching
+# there would drop the half-finished sign-in and land signed out.
+- runFlow:
+    when:
+      notVisible:
+        id: "admin-code-input"
+    commands:
+      - launchApp
+# 1. Finish signing in (skipped when a rerun finds the session already open).
+- runFlow:
+    when:
+      visible:
+        id: "admin-code-input"
+    commands:
+      - tapOn:
+          id: "admin-code-input"
+      - inputText: ${SRC_CODE}
+      - hideKeyboard
+      - tapOn:
+          id: "admin-code-submit"
+# A new account is asked for its interests once, after the first sign-in.
+- runFlow:
+    when:
+      visible: "Skip for now"
+    commands:
+      - tapOn: "Skip for now"
+- assertVisible:
+    id: "product-list"
+
+# 2. Account shows Sourcing to staff who hold it.
+- tapOn:
+    id: "tab-account"
+- scrollUntilVisible:
+    element:
+      id: "account-sourcing"
+    direction: UP
+- tapOn:
+    id: "account-sourcing"
+- assertVisible:
+    id: "sourcing-add"
+
+# 3. Someone else's supplier opens read-only: no save, no material button.
+- scrollUntilVisible:
+    element:
+      text: ${OTHER_SOURCE}
+    centerElement: true
+- tapOn: ${OTHER_SOURCE}
+- assertVisible:
+    id: "source-readonly"
+- assertVisible:
+    id: "source-call"
+- assertNotVisible:
+    id: "source-save"
+- assertNotVisible:
+    id: "offering-add-toggle"
+- back
+- scrollUntilVisible:
+    element:
+      id: "sourcing-add"
+    direction: UP
+
+# 4. Add a supplier, filling latitude and longitude from the phone's location.
+- tapOn:
+    id: "sourcing-add"
+- tapOn:
+    id: "source-name"
+- inputText: ${NEW_SOURCE}
+- hideKeyboard
+- tapOn:
+    id: "source-owner"
+- inputText: "QA Field Owner"
+- hideKeyboard
+- tapOn:
+    id: "source-phone"
+- inputText: "0000000002"
+- hideKeyboard
+- tapOn:
+    id: "source-address"
+- inputText: "3 Test Lane"
+- hideKeyboard
+- tapOn:
+    id: "source-city"
+- inputText: "Salem"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "source-state"
+    centerElement: true
+- tapOn:
+    id: "source-state"
+- scrollUntilVisible:
+    element:
+      id: "source-state-option-33"
+    centerElement: true
+- tapOn:
+    id: "source-state-option-33"
+- scrollUntilVisible:
+    element:
+      id: "source-pincode"
+    centerElement: true
+- tapOn:
+    id: "source-pincode"
+- inputText: "636001"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "source-locate"
+    centerElement: true
+- tapOn:
+    id: "source-locate"
+# The permission prompt shows on the first run only.
+- runFlow:
+    when:
+      visible: "While using the app"
+    commands:
+      - tapOn: "While using the app"
+- extendedWaitUntil:
+    visible:
+      id: "source-lat"
+      text: "11\\..*"
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: "source-save"
+    centerElement: true
+- tapOn:
+    id: "source-save"
+
+# The new supplier opens, editable, with Call and Map.
+- extendedWaitUntil:
+    visible:
+      id: "source-status"
+    timeout: 15000
+# A new supplier starts as a draft; nobody picks its status.
+- assertVisible: "Draft"
+- assertNotVisible:
+    id: "source-readonly"
+- assertVisible:
+    id: "source-maps"
+
+# 5. Log a material and a price.
+- scrollUntilVisible:
+    element:
+      id: "offering-add-toggle"
+    centerElement: true
+- tapOn:
+    id: "offering-add-toggle"
+- scrollUntilVisible:
+    element:
+      id: "offering-name"
+    centerElement: true
+- tapOn:
+    id: "offering-name"
+- inputText: ${MATERIAL}
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "offering-category"
+    centerElement: true
+- tapOn:
+    id: "offering-category"
+- inputText: "Textiles"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "offering-unit"
+    centerElement: true
+- tapOn:
+    id: "offering-unit"
+- inputText: "piece"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "offering-quality-4"
+    centerElement: true
+- tapOn:
+    id: "offering-quality-4"
+- tapOn:
+    id: "offering-save"
+- scrollUntilVisible:
+    element:
+      id: "offering-card"
+    centerElement: true
+- assertVisible: "No current price"
+- scrollUntilVisible:
+    element:
+      id: "offering-add-price"
+    centerElement: true
+- tapOn:
+    id: "offering-add-price"
+- scrollUntilVisible:
+    element:
+      id: "quote-price"
+    centerElement: true
+- tapOn:
+    id: "quote-price"
+- inputText: "1180.50"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "quote-save"
+    centerElement: true
+- tapOn:
+    id: "quote-save"
+- scrollUntilVisible:
+    element:
+      id: "offering-price"
+    direction: UP
+- assertVisible:
+    id: "offering-price"
+    text: ".*₹1,180.50.*"
+
+# 6. The checklist says what is missing; the selfie waits until the rest is in.
+- scrollUntilVisible:
+    element:
+      id: "source-checklist"
+    centerElement: true
+- assertVisible: ".*Take 2 more photos of the shop.*"
+- assertVisible: ".*Take a photo of ${MATERIAL}.*"
+- assertVisible:
+    id: "selfie-photo"
+    enabled: false
+
+# 7. Two shop photos and one of the material, each from the camera.
+- runFlow:
+    file: take-photo.yaml
+    env:
+      BUTTON: "shop-photo"
+- runFlow:
+    file: take-photo.yaml
+    env:
+      BUTTON: "shop-photo"
+- scrollUntilVisible:
+    element:
+      text: "Take shop photo .2 of 3."
+    direction: UP
+- runFlow:
+    file: take-photo.yaml
+    env:
+      BUTTON: "offering-photo"
+- scrollUntilVisible:
+    element:
+      text: "Take another photo"
+    direction: UP
+- scrollUntilVisible:
+    element:
+      id: "source-checklist"
+    centerElement: true
+- assertVisible: ".*Take your own photo at the shop to submit.*"
+- assertNotVisible: ".*more photo.*of the shop.*"
+- assertNotVisible: ".*Take a photo of ${MATERIAL}.*"
+
+# 8. The source admin's own photo, then submit.
+- runFlow:
+    file: take-photo.yaml
+    env:
+      BUTTON: "selfie-photo"
+- scrollUntilVisible:
+    element:
+      id: "source-submit"
+    centerElement: true
+- assertVisible: "Everything is in. A super admin will check the photos."
+- tapOn:
+    id: "source-submit"
+# Locked once submitted: the editing controls go, and the notice at the top
+# says it is waiting for review.
+- extendedWaitUntil:
+    notVisible:
+      id: "source-submit"
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: "source-readonly"
+    direction: UP
+- scrollUntilVisible:
+    element:
+      id: "source-status"
+    direction: UP
+- assertVisible: "Waiting for review"
+- assertNotVisible:
+    id: "source-save"
+
+# 9. Not in Compare prices until a super admin approves it.
+- back
+- assertVisible:
+    id: "sourcing-compare"
+- tapOn:
+    id: "sourcing-compare"
+- scrollUntilVisible:
+    element:
+      id: "compare-product"
+    centerElement: true
+- tapOn:
+    id: "compare-product"
+- inputText: ${MATERIAL}
+- hideKeyboard
+- tapOn:
+    id: "compare-go"
+- extendedWaitUntil:
+    visible:
+      id: "compare-empty"
+    timeout: 15000

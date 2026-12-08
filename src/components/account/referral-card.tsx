@@ -27,7 +27,7 @@ export function ReferralCard() {
       testID="referral-card"
       className="w-full gap-3 rounded-3xl border border-orange-100 bg-orange-50 p-5"
     >
-      <Text className="text-lg font-extrabold text-[#14213d]">Invite a friend</Text>
+      <Text className="text-lg font-extrabold text-[#0b1f5c]">Invite a friend</Text>
       <Text testID="referral-reward" className="text-sm leading-5 text-neutral-600">
         Your friend gets a discount on their first order, and you get{" "}
         {summary.referrerRewardPoints} points once they&apos;ve paid for it.

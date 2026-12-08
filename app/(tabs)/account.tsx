@@ -11,6 +11,7 @@ import { clearTokens, loadTokens } from "../../src/lib/token-storage";
 import { detachPushDevice } from "../../src/lib/push-registration";
 import { ReferralCard } from "../../src/components/account/referral-card";
 import { formatPhone } from "@geekbase-labs/shared-types";
+import { canUseSourcingFor } from "../../src/lib/sourcing";
 
 // Account deletion is handled by support; Google Play wants the path reachable
 // from inside the app, so this opens the website page that explains it.
@@ -84,6 +85,15 @@ const SECTIONS: { label: string; hint: string; href: Href; testID: string; icon:
   },
 ];
 
+// Only for source admins and super admins; everyone else never sees the row.
+const SOURCING_SECTION: (typeof SECTIONS)[number] = {
+  label: "Sourcing",
+  hint: "Suppliers, prices and photos",
+  href: "/account/sourcing",
+  testID: "account-sourcing",
+  icon: "storefront-outline",
+};
+
 export default function AccountScreen() {
   const user = useAuthStore((state) => state.user);
   const logout = useAuthStore((state) => state.logout);
@@ -121,7 +131,7 @@ export default function AccountScreen() {
 
   return (
     <ScrollView className="flex-1 bg-white" contentContainerStyle={{ padding: 20, gap: 16 }}>
-      <View className="flex-row items-center gap-4 rounded-3xl bg-[#14213d] p-5">
+      <View className="flex-row items-center gap-4 rounded-3xl bg-[#0b1f5c] p-5">
         <View className="h-14 w-14 items-center justify-center rounded-full bg-orange-500">
           <Text className="text-xl font-extrabold text-white">
             {(user.name ?? user.email ?? "?").trim().charAt(0).toUpperCase()}
@@ -140,7 +150,7 @@ export default function AccountScreen() {
       </View>
 
       <View className="overflow-hidden rounded-2xl border border-neutral-100 bg-white shadow-sm">
-        {SECTIONS.map((section, index) => (
+        {(canUseSourcingFor(user) ? [SOURCING_SECTION, ...SECTIONS] : SECTIONS).map((section, index) => (
           <Link key={section.testID} href={section.href} asChild>
             <Pressable
               testID={section.testID}
@@ -149,7 +159,7 @@ export default function AccountScreen() {
               }`}
             >
               <View className="h-10 w-10 items-center justify-center rounded-full bg-orange-50">
-                <Ionicons name={section.icon} size={20} color="#ea580c" />
+                <Ionicons name={section.icon} size={20} color="#e05a05" />
               </View>
               <View className="flex-1 gap-0.5">
                 <Text className="text-base font-semibold text-neutral-900">{section.label}</Text>
@@ -168,8 +178,8 @@ export default function AccountScreen() {
         disabled={logoutMutation.isPending}
         className="flex-row items-center justify-center gap-2 rounded-xl border border-neutral-200 py-3.5 disabled:opacity-50"
       >
-        <Ionicons name="log-out-outline" size={18} color="#14213d" />
-        <Text className="font-semibold text-[#14213d]">
+        <Ionicons name="log-out-outline" size={18} color="#0b1f5c" />
+        <Text className="font-semibold text-[#0b1f5c]">
           {logoutMutation.isPending ? "Logging out..." : "Log Out"}
         </Text>
       </Pressable>

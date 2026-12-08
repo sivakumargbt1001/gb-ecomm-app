@@ -71,6 +71,13 @@
         }
       ],
       [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Pimkart staff use the camera to photograph suppliers and their stock.",
+          "photosPermission": "Pimkart staff attach photos of suppliers and their stock."
+        }
+      ],
+      [
         "expo-splash-screen",
         {
           "image": "./assets/splash-icon.png",

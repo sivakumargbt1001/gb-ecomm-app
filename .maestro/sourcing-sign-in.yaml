@@ -1,0 +1,37 @@
+# Phase 20.5 — Sourcing, part 1 of 2: sign in as a source admin (Maestro)
+#
+# Staff sign-in needs the code the backend emails, which a flow cannot read, so
+# this part stops on the code screen. Read the code (with the senders blank, the
+# local backend prints it as "[Email Mock] ... <code> is your PimKart admin
+# sign-in code"), then run sourcing.yaml with it.
+#
+# Prerequisites:
+#   - a LOCAL backend (Docker test DB, every real sender blank) and the app built
+#     against it (EXPO_PUBLIC_API_BASE_URL);
+#   - an account whose role is source_admin (or super_admin);
+#   - the app (com.pimkart.app) installed on an emulator.
+#
+# Run:
+#   maestro test -e SRC_EMAIL=... -e SRC_PASSWORD=... .maestro/sourcing-sign-in.yaml
+appId: com.pimkart.app
+---
+- launchApp:
+    clearState: true
+- tapOn: "Account"
+- tapOn: "Log In"
+- tapOn: "Email"
+- tapOn:
+    id: "login-email"
+- inputText: ${SRC_EMAIL}
+- tapOn:
+    id: "login-password"
+- inputText: ${SRC_PASSWORD}
+- hideKeyboard
+- tapOn:
+    id: "login-submit"
+# Staff always get the second step.
+- assertVisible:
+    id: "admin-code-input"
+- assertVisible:
+    id: "admin-code-email"
+    text: ${SRC_EMAIL}

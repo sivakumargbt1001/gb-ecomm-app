@@ -15,7 +15,7 @@ const STAR_COLOURS: Record<number, string> = {
   5: "#059669",
   4: "#10b981",
   3: "#fbbf24",
-  2: "#f97316",
+  2: "#f96a0b",
   1: "#ef4444",
 };
 

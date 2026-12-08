@@ -1,0 +1,55 @@
+appId: com.pimkart.app
+name: Don't miss a sale - the notification ask
+# The app's own card comes before Android's notification prompt, for guests
+# too. "Not now" puts it off for days; "Allow alerts" shows Android's prompt
+# and, once allowed, files this phone for offer alerts.
+#
+# Maestro grants every permission by default, which hides the card, so this
+# flow leaves notifications unanswered.
+---
+# 1. Not now: the card goes, and does not come back on the next launch.
+- launchApp:
+    clearState: true
+    permissions:
+      notifications: unset
+- extendedWaitUntil:
+    visible:
+      id: "notification-ask"
+    timeout: 20000
+- assertVisible: "Don't miss a sale"
+- tapOn:
+    id: "notification-ask-later"
+- assertNotVisible:
+    id: "notification-ask"
+- stopApp
+- launchApp:
+    permissions:
+      notifications: unset
+- assertVisible:
+    id: "product-list"
+- waitForAnimationToEnd:
+    timeout: 8000
+- assertNotVisible:
+    id: "notification-ask"
+
+# 2. Allow alerts: Android's prompt follows, and the card closes.
+- launchApp:
+    clearState: true
+    permissions:
+      notifications: unset
+- extendedWaitUntil:
+    visible:
+      id: "notification-ask"
+    timeout: 20000
+- tapOn:
+    id: "notification-ask-allow"
+- extendedWaitUntil:
+    visible:
+      id: "com.android.permissioncontroller:id/permission_allow_button"
+    timeout: 10000
+- tapOn:
+    id: "com.android.permissioncontroller:id/permission_allow_button"
+- extendedWaitUntil:
+    notVisible:
+      id: "notification-ask"
+    timeout: 20000

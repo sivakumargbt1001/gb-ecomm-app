@@ -6,7 +6,9 @@ import { StatusBar } from "expo-status-bar";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 
+import { AppUpdatePrompt } from "../src/components/app-update-prompt";
 import { LaunchSplash } from "../src/components/launch-splash";
+import { NotificationAsk } from "../src/components/notification-ask";
 import { RatePrompt } from "../src/components/rate-prompt";
 import { apiFetch, refreshSession, setAuthToken } from "../src/lib/api-client";
 import { installAppFont, useAppFonts } from "../src/lib/app-font";
@@ -144,6 +146,8 @@ export default function RootLayout() {
           {fontsReady && <Stack screenOptions={{ headerShown: false }} />}
           {/* "Enjoying Pimkart?" Google Play rating ask (Android only). */}
           {fontsReady && <RatePrompt />}
+          {fontsReady && <AppUpdatePrompt />}
+          {fontsReady && <NotificationAsk />}
           <StatusBar style="auto" />
           <LaunchSplash />
         </SiteThemeProvider>

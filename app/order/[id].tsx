@@ -2,7 +2,6 @@ import {
   ActivityIndicator,
   Linking,
   Pressable,
-  ScrollView,
   Text,
   View,
 } from "react-native";
@@ -33,6 +32,7 @@ import { CancelOrderButton } from "../../src/components/orders/cancel-order-butt
 import { OrderHelp } from "../../src/components/orders/order-help";
 import { ReturnRequest } from "../../src/components/orders/return-request";
 import { useBuyAgain, useOrder, useOrderShipments } from "../../src/lib/use-orders";
+import { KeyboardAwareScrollView } from "../../src/components/ui/keyboard-aware-scroll-view";
 
 function TimelineRow({ step }: { step: TimelineStep }) {
   const cancelled = step.status === "cancelled";
@@ -139,12 +139,12 @@ export default function OrderDetailScreen() {
   const giftCardSplit = orderPaidByGiftCard(order);
 
   return (
-    <ScrollView className="flex-1 bg-neutral-50" testID="order-detail">
+    <KeyboardAwareScrollView className="flex-1 bg-neutral-50" testID="order-detail">
       <Stack.Screen
         options={{ headerShown: true, title: `Order #${order.id.slice(0, 8)}` }}
       />
 
-      <View className="mx-4 mb-3 mt-4 rounded-2xl bg-[#14213d] p-4">
+      <View className="mx-4 mb-3 mt-4 rounded-2xl bg-[#0b1f5c] p-4">
         <Text className="text-sm text-orange-200">
           Placed {formatOrderDate(order.createdAt)}
         </Text>
@@ -315,6 +315,6 @@ export default function OrderDetailScreen() {
           </Text>
         ) : null}
       </View>
-    </ScrollView>
+    </KeyboardAwareScrollView>
   );
 }

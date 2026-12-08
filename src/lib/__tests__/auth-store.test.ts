@@ -20,6 +20,7 @@ describe("auth-store", () => {
       phoneVerified: false,
       hasPassword: false,
       role: "customer" as const,
+      extraRoles: [] as never[],
       createdAt: "2026-07-02T00:00:00.000Z",
     };
 
@@ -47,6 +48,7 @@ describe("auth-store", () => {
         phoneVerified: false,
         hasPassword: false,
         role: "customer",
+        extraRoles: [],
         createdAt: "2026-07-02T00:00:00.000Z",
       },
       status: "authenticated",
