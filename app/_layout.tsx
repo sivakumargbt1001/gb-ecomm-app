@@ -15,7 +15,7 @@ import { installAppFont, useAppFonts } from "../src/lib/app-font";
 import { useAuthStore } from "../src/lib/auth-store";
 import { needsProfileSetup } from "../src/lib/profile-setup";
 import { usePreferences } from "../src/lib/use-preferences";
-import { SiteThemeProvider } from "../src/lib/site-theme-context";
+import { SiteThemeProvider, usePhoneOtpRequired } from "../src/lib/site-theme-context";
 import { loadTokens } from "../src/lib/token-storage";
 import { usePushRegistration } from "../src/lib/use-push-registration";
 
@@ -35,6 +35,7 @@ function ProfileSetupGate() {
   const router = useRouter();
   const segments = useSegments();
   const navigationReady = Boolean(useRootNavigationState()?.key);
+  const phoneOtpRequired = usePhoneOtpRequired();
 
   const path: string[] = segments;
   const first = path[0];
@@ -44,9 +45,9 @@ function ProfileSetupGate() {
   const exempt = first === "(auth)" || (first === "account" && second === "confirm-email");
 
   useEffect(() => {
-    if (!navigationReady || !user || !needsProfileSetup(user) || exempt) return;
+    if (!navigationReady || !user || !needsProfileSetup(user, phoneOtpRequired) || exempt) return;
     router.replace("/(auth)/complete-profile");
-  }, [navigationReady, user, exempt, router]);
+  }, [navigationReady, user, exempt, router, phoneOtpRequired]);
 
   return null;
 }
@@ -60,11 +61,12 @@ function InterestsGate() {
   const segments = useSegments();
   const navigationReady = Boolean(useRootNavigationState()?.key);
   const preferences = usePreferences();
+  const phoneOtpRequired = usePhoneOtpRequired();
 
   const path: string[] = segments;
   const first = path[0];
   const exempt = first === "(auth)" || first === "onboarding";
-  const owes = Boolean(user) && !needsProfileSetup(user!) && preferences.data?.onboarded === false;
+  const owes = Boolean(user) && !needsProfileSetup(user!, phoneOtpRequired) && preferences.data?.onboarded === false;
 
   useEffect(() => {
     if (!navigationReady || !owes || exempt) return;

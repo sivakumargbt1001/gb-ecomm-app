@@ -11,18 +11,28 @@ import {
   primaryButtonClass,
   secondaryButtonClass,
 } from "../../src/components/account/sign-in-required";
-import { confirmContactChange, requestContactChange, updateProfile } from "../../src/lib/account-api";
+import {
+  confirmContactChange,
+  requestContactChange,
+  savePhone,
+  updateProfile,
+} from "../../src/lib/account-api";
 import { apiFetch } from "../../src/lib/api-client";
 import { useAuthStore } from "../../src/lib/auth-store";
+import { needsProfileSetup } from "../../src/lib/profile-setup";
+import { usePhoneOtpRequired } from "../../src/lib/site-theme-context";
 
 type Step = "details" | "phone-code" | "email-link";
 
 // Shown straight after sign-in until the shopper has given a name and a
-// verified other contact. There is deliberately no skip.
+// verified other contact. There is deliberately no skip, except that while a
+// super admin has the phone code switched off (OTP delivery down) the number
+// is saved unverified and the shopper goes straight in.
 export default function CompleteProfileScreen() {
   const user = useAuthStore((state) => state.user);
   const status = useAuthStore((state) => state.status);
   const setUser = useAuthStore((state) => state.setUser);
+  const phoneOtpRequired = usePhoneOtpRequired();
 
   const [step, setStep] = useState<Step>("details");
   const [name, setName] = useState(user?.name ?? "");
@@ -45,6 +55,9 @@ export default function CompleteProfileScreen() {
   const sendProof = useMutation({
     mutationFn: async (via: OtpChannel) => {
       await updateProfile({ name: name.trim() });
+      if (needPhone && !phoneOtpRequired) {
+        return savePhone({ phone: phoneToVerify });
+      }
       if (needPhone) {
         await requestContactChange({ kind: "phone", phone: phoneToVerify, channel: via });
         return "phone-code" as const;
@@ -53,6 +66,13 @@ export default function CompleteProfileScreen() {
       return "email-link" as const;
     },
     onSuccess: (next, via) => {
+      // Saved without a code: done, unless a phone-only account still owes an
+      // email.
+      if (typeof next !== "string") {
+        if (next.email) finish(next);
+        else setUser(next);
+        return;
+      }
       setChannel(via);
       setCode("");
       setStep(next);
@@ -87,6 +107,11 @@ export default function CompleteProfileScreen() {
 
   if (status === "loading") return null;
   if (!user) return <Redirect href="/(auth)/login" />;
+  // The settings arrived after a gate sent the shopper here, and the code has
+  // been switched off: a number already saved is enough.
+  if (step === "details" && !needsProfileSetup(user, phoneOtpRequired)) {
+    return <Redirect href="/(tabs)" />;
+  }
 
   const submitDetails = (via: OtpChannel) => {
     if (!name.trim()) return setInvalid("Enter your name");
@@ -226,7 +251,9 @@ export default function CompleteProfileScreen() {
             }}
             testID="complete-phone"
           />
-          <Text className="text-xs text-gray-500">We&apos;ll send a code to verify it.</Text>
+          {phoneOtpRequired ? (
+            <Text className="text-xs text-gray-500">We&apos;ll send a code to verify it.</Text>
+          ) : null}
         </View>
       ) : (
         <View className="gap-1">
@@ -257,7 +284,13 @@ export default function CompleteProfileScreen() {
         testID="complete-submit"
       >
         <Text className="font-semibold text-white">
-          {sendProof.isPending ? "Sending…" : needPhone ? "Send code" : "Send link"}
+          {sendProof.isPending
+            ? "Sending…"
+            : needPhone
+              ? phoneOtpRequired
+                ? "Send code"
+                : "Continue"
+              : "Send link"}
         </Text>
       </Pressable>
     </AuthShell>

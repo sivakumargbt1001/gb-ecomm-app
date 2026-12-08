@@ -19,6 +19,18 @@ export function useOrdersOpen(): boolean {
   return useSiteTheme().ordersEnabled;
 }
 
+// Whether an email sign-up must prove their phone with a code. A super admin
+// switches it off while OTP delivery is down. Until the settings load (or if
+// they fail, or a backend predates the switch) the code is required.
+export function usePhoneOtpRequired(): boolean {
+  const { data } = useQuery({
+    queryKey: SITE_SETTINGS_QUERY_KEY,
+    queryFn: fetchSiteSettings,
+    staleTime: 5 * 60 * 1000,
+  });
+  return data?.phoneOtpRequired ?? true;
+}
+
 export function SiteThemeProvider({ children }: { children: ReactNode }) {
   const { data } = useQuery({
     queryKey: SITE_SETTINGS_QUERY_KEY,

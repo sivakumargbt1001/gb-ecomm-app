@@ -8,7 +8,7 @@ import { CatalogMenu } from "../../src/components/storefront/catalog-menu";
 import { useAuthStore } from "../../src/lib/auth-store";
 import { needsProfileSetup } from "../../src/lib/profile-setup";
 import { useCart } from "../../src/lib/use-cart";
-import { useSiteTheme } from "../../src/lib/site-theme-context";
+import { usePhoneOtpRequired, useSiteTheme } from "../../src/lib/site-theme-context";
 
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
 
@@ -43,9 +43,10 @@ export default function TabsLayout() {
   const { count } = useCart();
   const theme = useSiteTheme();
   const user = useAuthStore((state) => state.user);
+  const phoneOtpRequired = usePhoneOtpRequired();
 
   // A session restored on launch must not skip the details step either.
-  if (user && needsProfileSetup(user)) return <Redirect href="/(auth)/complete-profile" />;
+  if (user && needsProfileSetup(user, phoneOtpRequired)) return <Redirect href="/(auth)/complete-profile" />;
 
   return (
     <>

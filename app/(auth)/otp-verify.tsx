@@ -9,6 +9,7 @@ import { requestOtp, verifyOtp } from "../../src/lib/auth-api";
 import { setAuthToken } from "../../src/lib/api-client";
 import { useAuthStore } from "../../src/lib/auth-store";
 import { routeAfterLogin } from "../../src/lib/profile-setup";
+import { usePhoneOtpRequired } from "../../src/lib/site-theme-context";
 import { saveTokens } from "../../src/lib/token-storage";
 import {
   canResend,
@@ -41,6 +42,7 @@ export default function OtpVerifyScreen() {
   // here, and every later resend goes to wherever the code last went.
   const [channel, setChannel] = useState<OtpChannel>(initialChannel);
   const setUser = useAuthStore((state) => state.setUser);
+  const phoneOtpRequired = usePhoneOtpRequired();
   const [code, setCode] = useState("");
   const [timer, setTimer] = useState<OtpTimerState>(() => createOtpTimerState());
 
@@ -58,7 +60,7 @@ export default function OtpVerifyScreen() {
       setAuthToken(tokens.accessToken);
       setUser(user);
       mergeGuestCart().catch(() => {});
-      router.replace(routeAfterLogin(user));
+      router.replace(routeAfterLogin(user, phoneOtpRequired));
     },
   });
 

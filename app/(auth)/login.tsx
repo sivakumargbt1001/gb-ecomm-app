@@ -18,6 +18,7 @@ import { setAuthToken } from "../../src/lib/api-client";
 import { useAuthStore } from "../../src/lib/auth-store";
 import { useSiteTheme } from "../../src/lib/site-theme-context";
 import { routeAfterLogin } from "../../src/lib/profile-setup";
+import { usePhoneOtpRequired } from "../../src/lib/site-theme-context";
 import { saveTokens } from "../../src/lib/token-storage";
 import { mergeGuestCart } from "../../src/lib/cart-api";
 import { PhoneField } from "../../src/components/ui/phone-field";
@@ -27,6 +28,7 @@ type Method = "email" | "phone";
 export default function LoginScreen() {
   const { siteName } = useSiteTheme();
   const setUser = useAuthStore((state) => state.setUser);
+  const phoneOtpRequired = usePhoneOtpRequired();
   // Mobile first: an OTP asks nothing of the shopper but the phone in hand.
   const [method, setMethod] = useState<Method>("phone");
 
@@ -58,7 +60,7 @@ export default function LoginScreen() {
       setAuthToken(tokens.accessToken);
       setUser(user);
       mergeGuestCart().catch(() => {});
-      router.replace(routeAfterLogin(user));
+      router.replace(routeAfterLogin(user, phoneOtpRequired));
     },
   });
 
