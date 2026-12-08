@@ -2,7 +2,7 @@ import { GuestPrompt } from "../../src/components/account/guest-prompt";
 import { Linking, Pressable, ScrollView, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Link, type Href } from "expo-router";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 
 import { useAuthStore } from "../../src/lib/auth-store";
 import { logout as logoutRequest } from "../../src/lib/auth-api";
@@ -12,6 +12,8 @@ import { detachPushDevice } from "../../src/lib/push-registration";
 import { ReferralCard } from "../../src/components/account/referral-card";
 import { formatPhone } from "@geekbase-labs/shared-types";
 import { canUseSourcingFor } from "../../src/lib/sourcing";
+import { fetchSiteSettings } from "../../src/lib/site-settings-api";
+import { SITE_SETTINGS_QUERY_KEY } from "../../src/lib/site-theme-context";
 
 // Account deletion is handled by support; Google Play wants the path reachable
 // from inside the app, so this opens the website page that explains it.
@@ -98,6 +100,12 @@ export default function AccountScreen() {
   const user = useAuthStore((state) => state.user);
   const logout = useAuthStore((state) => state.logout);
 
+  // "Sell on PimKart" shows only once the owner has opened seller sign-ups.
+  const { data: settings } = useQuery({
+    queryKey: SITE_SETTINGS_QUERY_KEY,
+    queryFn: fetchSiteSettings,
+    staleTime: 5 * 60 * 1000,
+  });
   const logoutMutation = useMutation({
     mutationFn: async () => {
       // Drop the device first: this call rides the auth token onSettled is
@@ -173,7 +181,7 @@ export default function AccountScreen() {
 
       <ReferralCard />
 
-      {user.role === "customer" ? (
+      {user.role === "customer" && settings?.sellerSignupEnabled ? (
         // Asking to sell happens on the website, where the seller portal lives;
         // the same account becomes the seller account once it is approved.
         <Pressable
