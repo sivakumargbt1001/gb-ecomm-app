@@ -173,6 +173,26 @@ export default function AccountScreen() {
 
       <ReferralCard />
 
+      {user.role === "customer" ? (
+        // Asking to sell happens on the website, where the seller portal lives;
+        // the same account becomes the seller account once it is approved.
+        <Pressable
+          accessibilityRole="link"
+          testID="account-sell"
+          onPress={() => Linking.openURL(`${WEBSITE_URL}/sell`)}
+          className="flex-row items-center gap-3 rounded-2xl border border-neutral-100 bg-white px-4 py-3.5 shadow-sm active:bg-neutral-50"
+        >
+          <View className="h-10 w-10 items-center justify-center rounded-full bg-orange-50">
+            <Ionicons name="storefront-outline" size={20} color="#e05a05" />
+          </View>
+          <View className="flex-1 gap-0.5">
+            <Text className="text-base font-semibold text-neutral-900">Sell on PimKart</Text>
+            <Text className="text-xs text-neutral-500">Ask to open your own store. We check every request.</Text>
+          </View>
+          <Ionicons name="open-outline" size={18} color="#a3a3a3" />
+        </Pressable>
+      ) : null}
+
       <Pressable
         onPress={() => logoutMutation.mutate()}
         disabled={logoutMutation.isPending}
