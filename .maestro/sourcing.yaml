@@ -283,7 +283,7 @@ appId: com.pimkart.app
     element:
       id: "source-submit"
     centerElement: true
-- assertVisible: "Everything is in. A super admin will check the photos."
+- assertVisible: "Everything is in. The photos will be checked."
 - tapOn:
     id: "source-submit"
 # Locked once submitted: the editing controls go, and the notice at the top

@@ -120,7 +120,7 @@ export function SourceEditor({ sourceId }: { sourceId?: string }) {
           {readOnly ? (
             <Text testID="source-readonly" className="rounded-lg bg-neutral-100 p-3 text-sm text-neutral-600">
               {source.status === "pending_review"
-                ? "Submitted. A super admin will review it; until then it can't be changed."
+                ? "Submitted for review; until then it can't be changed."
                 : "Another person added this supplier, so you can look but not change it."}
             </Text>
           ) : null}
@@ -506,7 +506,7 @@ function StatusBanner({ source }: { source: SourceDetail }) {
         <Text className="text-xs text-neutral-500">Submitted {when(source.submittedAt)}</Text>
       ) : null}
       {source.status === "verified" ? (
-        <Text className="text-xs text-neutral-500">Checked by a super admin. Changing its details or photos sends it back for review; new prices do not.</Text>
+        <Text className="text-xs text-neutral-500">Checked and approved. Changing its details or photos sends it back for review; new prices do not.</Text>
       ) : null}
     </View>
   );
@@ -663,7 +663,7 @@ function Submit({ source, onChange }: { source: SourceDetail; onChange: (s: Sour
           ))}
         </View>
       ) : (
-        <Text className="text-sm text-green-700">Everything is in. A super admin will check the photos.</Text>
+        <Text className="text-sm text-green-700">Everything is in. The photos will be checked.</Text>
       )}
       <PhotoRow photos={selfie} label="Your" readOnly={false} onChange={onChange} />
       <CaptureButton
