@@ -102,7 +102,7 @@ function Compare() {
           <Text className="text-xs text-neutral-500">
             {row.source.city}, {row.source.state}
             {row.distanceKm !== null ? ` · ${row.distanceKm} km` : ""} · quoted {row.quotedOn}
-            {row.moq ? ` · min ${row.moq} ${row.unit}` : ""}
+            {(row.minQuantity ?? row.moq) ? ` · min ${row.minQuantity ?? row.moq} ${row.unit}` : ""}
           </Text>
           <Stars rating={row.qualityRating} />
           <View className="mt-1 flex-row gap-2">

@@ -1,9 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import * as DocumentPicker from "expo-document-picker";
 import { Stack, router } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Alert, Image, Linking, Text, View } from "react-native";
 import {
+  effectiveRoles,
+  formatFileSize,
   readyForSelfie,
+  SOURCE_CATALOG,
+  SOURCE_LABELLING,
+  SOURCE_LABELLING_LABEL,
+  SOURCE_PAYMENT_MODE_LABEL,
+  SOURCE_PAYMENT_MODES,
   SOURCE_PROOF,
   submissionProblems,
   type OfferingWithPrice,
@@ -32,8 +40,11 @@ import {
   createSource,
   deleteOffering,
   deleteSource,
+  deleteSourceCatalog,
   deleteSourcePhoto,
   getSource,
+  sourceCatalogLink,
+  uploadSourceCatalog,
   submitSource,
   updateOffering,
   updateSource,
@@ -43,6 +54,7 @@ import { useAuthStore } from "../../lib/auth-store";
 import { useCurrentPosition } from "../../lib/use-current-position";
 import { useProofCamera } from "../../lib/use-proof-camera";
 import { Button, Chip, Field, Stars } from "./ui";
+import { DateField } from "./date-field";
 import { KeyboardAwareScrollView } from "../ui/keyboard-aware-scroll-view";
 
 function todayIso(): string {
@@ -145,6 +157,7 @@ export function SourceEditor({ sourceId }: { sourceId?: string }) {
         <>
           <ShopPhotos source={source} readOnly={readOnly} onChange={refresh} />
           <Offerings source={source} readOnly={readOnly} onChange={refresh} />
+          <Catalogs source={source} readOnly={readOnly} onChange={refresh} />
           {!readOnly && (source.status === "lead" || source.status === "rejected") ? <Submit source={source} onChange={refresh} /> : null}
           {readOnly || source.status === "pending_review" || source.status === "verified" ? <SelfieView source={source} /> : null}
         </>
@@ -176,6 +189,9 @@ function SourceForm({
     latitude: source?.latitude?.toString() ?? "",
     longitude: source?.longitude?.toString() ?? "",
     notes: source?.notes ?? "",
+    paymentModes: source?.paymentModes ?? [],
+    gstin: source?.gstin ?? "",
+    labelling: source?.labelling ?? "",
   });
   const [problem, setProblem] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -190,8 +206,15 @@ function SourceForm({
       const built = sourceBody(v);
       if (!built.ok) throw new Error(built.error);
       if (!source) return createSource(built.value);
-      const { latitude, longitude, ...rest } = built.value;
-      return updateSource(source.id, { ...rest, latitude: latitude ?? null, longitude: longitude ?? null });
+      const { latitude, longitude, gstin, labelling, ...rest } = built.value;
+      // Emptied fields are cleared, not left as they were.
+      return updateSource(source.id, {
+        ...rest,
+        gstin: gstin ?? null,
+        labelling: labelling ?? null,
+        latitude: latitude ?? null,
+        longitude: longitude ?? null,
+      });
     },
     onSuccess: (result) => {
       setProblem(null);
@@ -246,6 +269,49 @@ function SourceForm({
         <Button testID="source-locate" label={geo.locating ? "Locating…" : "Use my current location"} variant="secondary" disabled={geo.locating} onPress={() => void fillFromLocation()} />
         {geo.error ? <Text className="text-sm text-red-600">{geo.error}</Text> : null}
         <Text className="text-xs text-neutral-500">Set the location while you are at the shop: photos count only within {SOURCE_PROOF.maxDistanceM} m of it.</Text>
+        <View className="gap-1">
+          <Text className="text-sm text-neutral-700">Payment they accept</Text>
+          <View className="flex-row flex-wrap gap-2">
+            {SOURCE_PAYMENT_MODES.map((mode) => (
+              <Chip
+                key={mode}
+                testID={`source-payment-${mode}`}
+                label={SOURCE_PAYMENT_MODE_LABEL[mode]}
+                selected={v.paymentModes.includes(mode)}
+                onPress={() =>
+                  set({
+                    paymentModes: v.paymentModes.includes(mode)
+                      ? v.paymentModes.filter((m) => m !== mode)
+                      : [...v.paymentModes, mode],
+                  })
+                }
+              />
+            ))}
+          </View>
+        </View>
+        <Field
+          label="GSTIN (optional)"
+          autoCapitalize="characters"
+          maxLength={15}
+          value={v.gstin}
+          onChangeText={(gstin) => set({ gstin: gstin.toUpperCase() })}
+          placeholder="33ABCDE1234F1Z5"
+          testID="source-gstin"
+        />
+        <View className="gap-1">
+          <Text className="text-sm text-neutral-700">Labelling</Text>
+          <View className="flex-row flex-wrap gap-2">
+            {SOURCE_LABELLING.map((option) => (
+              <Chip
+                key={option}
+                testID={`source-labelling-${option}`}
+                label={SOURCE_LABELLING_LABEL[option]}
+                selected={v.labelling === option}
+                onPress={() => set({ labelling: v.labelling === option ? "" : option })}
+              />
+            ))}
+          </View>
+        </View>
         <Field label="Notes" multiline numberOfLines={3} value={v.notes} onChangeText={(notes) => set({ notes })} />
       </View>
 
@@ -322,7 +388,6 @@ function OfferingForm({ initial, submitLabel, pending, onSubmit }: { initial: Of
       <Field label="Category" value={v.category} onChangeText={(category) => setV({ ...v, category })} testID="offering-category" />
       <Field label="Grade or specification" value={v.specification} onChangeText={(specification) => setV({ ...v, specification })} />
       <Field label="Unit (kg, metre, piece…)" value={v.unit} onChangeText={(unit) => setV({ ...v, unit })} testID="offering-unit" />
-      <Field label="Minimum order (optional)" keyboardType="number-pad" value={v.moq} onChangeText={(moq) => setV({ ...v, moq })} />
       <View className="gap-1">
         <Text className="text-sm text-neutral-700">Quality</Text>
         <View className="flex-row gap-2">
@@ -355,6 +420,7 @@ function OfferingCard({
   const [quoting, setQuoting] = useState(false);
   const [history, setHistory] = useState(false);
   const [price, setPrice] = useState("");
+  const [minQuantity, setMinQuantity] = useState("");
   const [validUntil, setValidUntil] = useState("");
   const [priceProblem, setPriceProblem] = useState<string | null>(null);
 
@@ -380,10 +446,18 @@ function OfferingCard({
     mutationFn: () => {
       const pricePaise = rupeesToPaise(price);
       if (pricePaise === null) throw new Error("Enter the price in rupees, like 118.50.");
-      return addQuote(offering.id, { pricePaise, quotedOn: todayIso(), ...(validUntil.trim() ? { validUntil: validUntil.trim() } : {}) });
+      const minimum = minQuantity.trim();
+      if (minimum && !/^[1-9][0-9]{0,7}$/.test(minimum)) throw new Error(`Enter the minimum as whole ${offering.unit}s, like 20.`);
+      return addQuote(offering.id, {
+        pricePaise,
+        ...(minimum ? { minQuantity: Number(minimum) } : {}),
+        quotedOn: todayIso(),
+        ...(validUntil ? { validUntil } : {}),
+      });
     },
     onSuccess: (next) => {
       setPrice("");
+      setMinQuantity("");
       setValidUntil("");
       setPriceProblem(null);
       done(next);
@@ -404,7 +478,7 @@ function OfferingCard({
           <Text className="text-base font-semibold text-neutral-900">{offering.productName}</Text>
           <Text className="text-xs text-neutral-500">
             {offering.category}
-            {offering.moq ? ` · min ${offering.moq} ${offering.unit}` : ""}
+            {offering.moq && !offering.currentQuote?.minQuantity ? ` · min ${offering.moq} ${offering.unit}` : ""}
           </Text>
           {offering.specification ? <Text className="text-sm text-neutral-600">{offering.specification}</Text> : null}
           <Stars rating={offering.qualityRating} />
@@ -416,6 +490,11 @@ function OfferingCard({
                 {formatPaise(offering.currentPricePaise)}
                 <Text className="text-sm font-normal text-neutral-500"> / {offering.unit}</Text>
               </Text>
+              {offering.currentQuote?.minQuantity ? (
+                <Text className="text-xs text-neutral-500">
+                  min {offering.currentQuote.minQuantity} {offering.unit}
+                </Text>
+              ) : null}
               <Text className="text-xs text-neutral-500">quoted {offering.currentQuote?.quotedOn}</Text>
             </>
           ) : (
@@ -456,7 +535,10 @@ function OfferingCard({
                 {q.quotedOn}
                 {q.validUntil ? ` → ${q.validUntil}` : ""}
               </Text>
-              <Text className="text-sm font-semibold text-neutral-900">{formatPaise(q.pricePaise)}</Text>
+              <Text className="text-sm font-semibold text-neutral-900">
+                {formatPaise(q.pricePaise)}
+                {q.minQuantity ? <Text className="font-normal text-neutral-500"> · min {q.minQuantity} {offering.unit}</Text> : null}
+              </Text>
             </View>
           ))}
         </View>
@@ -465,7 +547,15 @@ function OfferingCard({
       {quoting ? (
         <View className="gap-3">
           <Field label={`Price per ${offering.unit} (₹)`} keyboardType="decimal-pad" value={price} onChangeText={setPrice} testID="quote-price" />
-          <Field label="Valid until (optional, YYYY-MM-DD)" value={validUntil} onChangeText={setValidUntil} placeholder="2026-12-31" />
+          <Field
+            label={`Minimum ${offering.unit}s for this price (optional)`}
+            keyboardType="number-pad"
+            value={minQuantity}
+            onChangeText={setMinQuantity}
+            placeholder="e.g. 20"
+            testID="quote-min-quantity"
+          />
+          <DateField label="Valid until (optional)" value={validUntil} onChange={setValidUntil} minimumDate={todayIso()} testID="quote-valid-until" />
           {priceProblem ? <Text className="text-sm text-red-600">{priceProblem}</Text> : null}
           <Button testID="quote-save" label="Save price" disabled={quote.isPending} onPress={() => quote.mutate()} />
         </View>
@@ -625,6 +715,85 @@ function ShopPhotos({ source, readOnly, onChange }: { source: SourceDetail; read
   );
 }
 
+// The supplier's own price lists and brochures, as PDFs or pictures.
+function Catalogs({ source, readOnly, onChange }: { source: SourceDetail; readOnly: boolean; onChange: (s: SourceDetail) => void }) {
+  const [problem, setProblem] = useState<string | null>(null);
+  const full = source.catalogs.length >= SOURCE_CATALOG.maxFiles;
+  const maxMb = SOURCE_CATALOG.maxBytes / (1024 * 1024);
+  const upload = useMutation({
+    mutationFn: async () => {
+      const picked = await DocumentPicker.getDocumentAsync({ type: Object.keys(SOURCE_CATALOG.types), copyToCacheDirectory: true });
+      if (picked.canceled || picked.assets.length === 0) return null;
+      const asset = picked.assets[0]!;
+      const mimeType = asset.mimeType ?? "";
+      if (!SOURCE_CATALOG.types[mimeType]) throw new Error("A catalog must be a PDF, JPG, PNG or WebP file.");
+      if (asset.size !== undefined && asset.size > SOURCE_CATALOG.maxBytes) throw new Error(`A catalog can be at most ${maxMb} MB.`);
+      return uploadSourceCatalog(source.id, { uri: asset.uri, name: asset.name, mimeType });
+    },
+    onSuccess: (saved) => {
+      setProblem(null);
+      if (saved) onChange(saved);
+    },
+    onError: (err) => setProblem(err.message),
+  });
+  const open = useMutation({
+    mutationFn: async (id: string) => Linking.openURL((await sourceCatalogLink(id)).url),
+    onError: (err) => setProblem(err.message),
+  });
+  const remove = useMutation({
+    mutationFn: (id: string) => deleteSourceCatalog(id),
+    onSuccess: onChange,
+    onError: (err) => setProblem(err.message),
+  });
+
+  return (
+    <View className="gap-3">
+      <Text className="text-lg font-semibold text-neutral-900">Catalogs</Text>
+      <Text className="text-sm text-neutral-500">The supplier&apos;s price lists or brochures: PDF or pictures, up to {maxMb} MB each.</Text>
+      {source.catalogs.length === 0 ? <Text className="text-sm text-neutral-500">No catalogs yet.</Text> : null}
+      {source.catalogs.map((catalog) => (
+        <View key={catalog.id} className="gap-2 rounded-xl border border-neutral-200 bg-white p-3">
+          <Text className="font-medium text-neutral-900" numberOfLines={2}>
+            {catalog.fileName}
+          </Text>
+          <Text className="text-xs text-neutral-500">{formatFileSize(catalog.sizeBytes)}</Text>
+          <View className="flex-row gap-2">
+            <View className="flex-1">
+              <Button testID={`catalog-open-${catalog.id}`} label="Open" variant="secondary" disabled={open.isPending} onPress={() => open.mutate(catalog.id)} />
+            </View>
+            {readOnly ? null : (
+              <View className="flex-1">
+                <Button
+                  testID={`catalog-remove-${catalog.id}`}
+                  label="Remove"
+                  variant="danger"
+                  disabled={remove.isPending}
+                  onPress={() =>
+                    Alert.alert("Remove this catalog?", catalog.fileName, [
+                      { text: "Keep", style: "cancel" },
+                      { text: "Remove", style: "destructive", onPress: () => remove.mutate(catalog.id) },
+                    ])
+                  }
+                />
+              </View>
+            )}
+          </View>
+        </View>
+      ))}
+      {problem ? <Text className="text-sm text-red-600">{problem}</Text> : null}
+      {readOnly ? null : (
+        <Button
+          testID="catalog-upload"
+          label={upload.isPending ? "Uploading…" : full ? `${SOURCE_CATALOG.maxFiles} catalogs added` : "Upload catalog"}
+          variant="secondary"
+          disabled={full || upload.isPending}
+          onPress={() => upload.mutate()}
+        />
+      )}
+    </View>
+  );
+}
+
 function SelfieView({ source }: { source: SourceDetail }) {
   const selfie = source.media.filter((m) => m.kind === "selfie");
   if (selfie.length === 0) return null;
@@ -640,6 +809,10 @@ function SelfieView({ source }: { source: SourceDetail }) {
 // photo at the shop, then the hand-over to a super admin.
 function Submit({ source, onChange }: { source: SourceDetail; onChange: (s: SourceDetail) => void }) {
   const [problem, setProblem] = useState<string | null>(null);
+  const user = useAuthStore((state) => state.user);
+  // A super admin may submit any supplier as it stands; the checklist is
+  // still shown, as a warning rather than a lock.
+  const superAdmin = user ? effectiveRoles(user.role, user.extraRoles ?? []).includes("super_admin") : false;
   const problems = submissionProblems(source);
   const selfie = source.media.filter((m) => m.kind === "selfie");
   const submit = useMutation({
@@ -679,7 +852,12 @@ function Submit({ source, onChange }: { source: SourceDetail; onChange: (s: Sour
         <Text className="text-xs text-neutral-500">Your photo comes last, once the shop and its products are photographed.</Text>
       ) : null}
       {problem ? <Text className="text-sm text-red-600">{problem}</Text> : null}
-      <Button testID="source-submit" label={submit.isPending ? "Submitting…" : "Submit for review"} disabled={problems.length > 0 || submit.isPending} onPress={() => submit.mutate()} />
+      <Button
+        testID="source-submit"
+        label={submit.isPending ? "Submitting…" : superAdmin && problems.length > 0 ? "Submit for review anyway" : "Submit for review"}
+        disabled={(problems.length > 0 && !superAdmin) || submit.isPending}
+        onPress={() => submit.mutate()}
+      />
     </View>
   );
 }

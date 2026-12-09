@@ -8,6 +8,7 @@ import {
   sourceBody,
   telUrl,
   whatsappUrl,
+  type SourceDraft,
 } from "../sourcing";
 
 const user = (overrides: Partial<User> = {}): User => ({
@@ -73,7 +74,7 @@ describe("links", () => {
   });
 });
 
-const draft = {
+const draft: SourceDraft = {
   name: " Sri Murugan Traders ",
   ownerName: "Murugan",
   phone: "9876543210",
@@ -85,6 +86,9 @@ const draft = {
   latitude: "11.1085",
   longitude: "77.3411",
   notes: "",
+  paymentModes: [],
+  gstin: "",
+  labelling: "",
 };
 
 describe("sourceBody", () => {
@@ -109,6 +113,20 @@ describe("sourceBody", () => {
     const result = sourceBody({ ...draft, phone: "12" });
     expect(result).toEqual({ ok: false, error: expect.stringMatching(/phone/i) });
     expect(sourceBody({ ...draft, pincode: "64" })).toEqual({ ok: false, error: expect.stringMatching(/pincode/i) });
+    expect(sourceBody({ ...draft, gstin: "33ABC" })).toEqual({ ok: false, error: expect.stringMatching(/GSTIN/) });
+  });
+
+  it("carries payment modes, GSTIN and labelling, and leaves them out when empty", () => {
+    const result = sourceBody({ ...draft, paymentModes: ["gst_bill", "cash"], gstin: "33ABCDE1234F1Z5", labelling: "own_label" });
+    expect(result).toEqual({
+      ok: true,
+      value: expect.objectContaining({ paymentModes: ["cash", "gst_bill"], gstin: "33ABCDE1234F1Z5", labelling: "own_label" }),
+    });
+    const bare = sourceBody(draft);
+    if (bare.ok) {
+      expect("gstin" in bare.value).toBe(false);
+      expect("labelling" in bare.value).toBe(false);
+    }
   });
 });
 

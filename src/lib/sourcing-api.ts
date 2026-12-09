@@ -4,6 +4,7 @@ import type {
   CreatePriceQuoteInput,
   CreateSourceInput,
   CreateSourceOfferingInput,
+  SourceCatalogLink,
   SourceDetail,
   SourceMediaKind,
   SourceListItem,
@@ -120,6 +121,23 @@ export async function uploadSourcePhoto(sourceId: string, photo: PickedPhoto, pr
 // app shows and answers with what is still missing.
 export async function submitSource(id: string): Promise<SourceDetail> {
   return (await apiFetch<SourceAnswer>(`/api/sourcing/sources/${id}/submit`, { method: "POST" })).source;
+}
+
+export type PickedCatalog = { uri: string; name: string; mimeType: string };
+
+export async function uploadSourceCatalog(sourceId: string, file: PickedCatalog): Promise<SourceDetail> {
+  const form = new FormData();
+  form.append("file", filePart(file.uri, file.name, file.mimeType));
+  return (await apiFetch<SourceAnswer>(`/api/sourcing/sources/${sourceId}/catalogs`, { method: "POST", body: form })).source;
+}
+
+// A link that opens the file in the phone's browser for a few minutes.
+export async function sourceCatalogLink(id: string): Promise<SourceCatalogLink> {
+  return apiFetch<SourceCatalogLink>(`/api/sourcing/catalogs/${id}/link`, { method: "POST" });
+}
+
+export async function deleteSourceCatalog(id: string): Promise<SourceDetail> {
+  return (await apiFetch<SourceAnswer>(`/api/sourcing/catalogs/${id}`, { method: "DELETE" })).source;
 }
 
 export async function deleteSourcePhoto(id: string): Promise<SourceDetail> {

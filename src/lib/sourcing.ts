@@ -5,6 +5,8 @@ import {
   effectiveRoles,
   type CreateSourceInput,
   type CreateSourceOfferingInput,
+  type SourceLabelling,
+  type SourcePaymentMode,
   type SourceStatus,
   type User,
 } from "@geekbase-labs/shared-types";
@@ -49,6 +51,9 @@ export type SourceDraft = {
   latitude: string;
   longitude: string;
   notes: string;
+  paymentModes: SourcePaymentMode[];
+  gstin: string;
+  labelling: SourceLabelling | "";
 };
 
 export const STATUS_LABEL: Record<SourceStatus, string> = {
@@ -71,6 +76,7 @@ const FIELD_NAMES: Record<string, string> = {
   pincode: "pincode",
   latitude: "location",
   longitude: "location",
+  gstin: "GSTIN",
   productName: "product",
   category: "category",
   unit: "unit",
@@ -84,6 +90,7 @@ function describeProblem(issue: { path: PropertyKey[]; message: string } | undef
   if (issue.message === "Enter a valid phone number") return "Enter a valid phone number (10 to 13 digits).";
   if (issue.message === "Enter a 6-digit pincode") return "Enter a 6-digit pincode.";
   if (issue.message.startsWith("Latitude and longitude")) return "Give both latitude and longitude, or neither.";
+  if (issue.message.startsWith("Enter a valid 15-character GSTIN")) return `${issue.message}.`;
   return field ? `Check the ${field}.` : "Check the details and try again.";
 }
 
@@ -100,6 +107,9 @@ export function sourceBody(draft: SourceDraft): Built<CreateSourceInput> {
     pincode: draft.pincode.trim(),
     ...(draft.whatsapp.trim() ? { whatsapp: draft.whatsapp.trim() } : {}),
     ...(draft.notes.trim() ? { notes: draft.notes.trim() } : {}),
+    paymentModes: draft.paymentModes,
+    ...(draft.gstin.trim() ? { gstin: draft.gstin.trim() } : {}),
+    ...(draft.labelling ? { labelling: draft.labelling } : {}),
     ...(latitude ? { latitude: Number(latitude) } : {}),
     ...(longitude ? { longitude: Number(longitude) } : {}),
   });
