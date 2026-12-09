@@ -7,6 +7,7 @@ import { AuthShell } from "../../src/components/auth/auth-shell";
 import { resendAdminLoginCode, verifyAdminLoginCode } from "../../src/lib/auth-api";
 import { setAuthToken } from "../../src/lib/api-client";
 import { useAuthStore } from "../../src/lib/auth-store";
+import { settlePendingPhone } from "../../src/lib/pending-phone";
 import { saveTokens } from "../../src/lib/token-storage";
 import {
   canResend,
@@ -39,12 +40,14 @@ export default function AdminCodeScreen() {
 
   const verifyMutation = useMutation({
     mutationFn: verifyAdminLoginCode,
-    onSuccess: async ({ user, tokens }) => {
+    onSuccess: async ({ user: signedIn, tokens }) => {
       await saveTokens(tokens);
       setAuthToken(tokens.accessToken);
+      const { user, unproven } = await settlePendingPhone(signedIn);
       setUser(user);
       mergeGuestCart().catch(() => {});
       router.replace("/(tabs)");
+      if (unproven) router.push("/account/profile");
     },
   });
 
@@ -63,7 +66,7 @@ export default function AdminCodeScreen() {
 
   return (
     <AuthShell>
-      <View className="space-y-1">
+      <View className="gap-1">
         <Text className="text-center text-2xl font-bold text-gray-900">Check your email</Text>
         <Text className="text-center text-sm text-gray-500">
           For staff and seller accounts we also need a sign-in code. We&apos;ve emailed one to
@@ -80,7 +83,7 @@ export default function AdminCodeScreen() {
         <Text className="text-center text-sm text-gray-500">A new code is on its way.</Text>
       )}
 
-      <View className="space-y-2">
+      <View className="gap-2">
         <Text className="text-sm font-medium text-gray-900">Sign-in code</Text>
         <TextInput
           value={code}
@@ -106,7 +109,7 @@ export default function AdminCodeScreen() {
         </Text>
       </Pressable>
 
-      <View className="items-center space-y-3">
+      <View className="items-center gap-3">
         {expired ? (
           <Text className="text-center text-sm font-semibold text-red-600">
             The code has expired. Send a new one.

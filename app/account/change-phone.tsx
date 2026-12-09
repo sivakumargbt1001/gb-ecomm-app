@@ -19,9 +19,9 @@ export default function ChangePhoneScreen() {
   );
 }
 
-// For now the number is saved as typed, without an OTP: code delivery is not
-// available. It stays marked unverified, and the backend will not let it sign
-// anyone in until it is proven with a code.
+// The number is saved as typed, without an OTP, so that saving it never waits
+// on code delivery. It stays marked unverified, and the backend will not let it
+// sign anyone in until it is proven with a code (verify-phone).
 function ChangePhone() {
   const user = useAuthStore((state) => state.user)!;
   const setUser = useAuthStore((state) => state.setUser);

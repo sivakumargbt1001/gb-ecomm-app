@@ -41,7 +41,7 @@ export default function ForgotPasswordScreen() {
 
   return (
     <AuthShell>
-      <View className="space-y-1">
+      <View className="gap-1">
         <Text className="text-center text-3xl font-extrabold text-gray-900">Reset Password</Text>
         <Text className="text-center text-sm text-gray-500">
           Enter your email and we&apos;ll send you a link to reset your password
@@ -52,7 +52,7 @@ export default function ForgotPasswordScreen() {
         <Text className="text-sm font-medium text-red-600">{mutation.error.message}</Text>
       )}
 
-      <View className="space-y-2">
+      <View className="gap-2">
         <Text className="text-sm font-medium text-gray-900">Email Address</Text>
         <Controller
           control={form.control}

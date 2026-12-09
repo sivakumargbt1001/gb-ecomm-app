@@ -58,7 +58,7 @@ export default function ResetPasswordScreen() {
 
   return (
     <AuthShell>
-      <View className="space-y-1">
+      <View className="gap-1">
         <Text className="text-center text-3xl font-extrabold text-gray-900">Set New Password</Text>
         <Text className="text-center text-sm text-gray-500">
           Choose a new password for your account
@@ -69,7 +69,7 @@ export default function ResetPasswordScreen() {
         <Text className="text-sm font-medium text-red-600">{mutation.error.message}</Text>
       )}
 
-      <View className="space-y-2">
+      <View className="gap-2">
         <Text className="text-sm font-medium text-gray-900">New Password</Text>
         <Controller
           control={form.control}

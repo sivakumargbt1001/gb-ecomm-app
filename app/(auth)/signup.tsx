@@ -11,20 +11,24 @@ import {
   type SignupEmailInput,
 } from "@geekbase-labs/shared-types";
 
-import { AuthShell } from "../../src/components/auth/auth-shell";
+import {
+  AuthHeading,
+  AuthMethodTabs,
+  AuthShell,
+  AuthSwitch,
+  authInputClass,
+  type AuthMethod,
+} from "../../src/components/auth/auth-shell";
+import { SubmitButton } from "../../src/components/auth/submit-button";
 import { ConsentNotice } from "../../src/components/auth/consent-notice";
 import { requestOtp, signupWithEmail } from "../../src/lib/auth-api";
-import { useSiteTheme } from "../../src/lib/site-theme-context";
 import { ReferralCodeField } from "../../src/components/auth/referral-code-field";
 import { signupReferralCode } from "../../src/lib/referral";
 import { PhoneField } from "../../src/components/ui/phone-field";
 
-type Method = "email" | "phone";
-
 export default function SignupScreen() {
-  const { siteName } = useSiteTheme();
   // Mobile first: an OTP asks nothing of the shopper but the phone in hand.
-  const [method, setMethod] = useState<Method>("phone");
+  const [method, setMethod] = useState<AuthMethod>("phone");
   const [emailSignupSuccess, setEmailSignupSuccess] = useState(false);
   const [signedUpEmail, setSignedUpEmail] = useState("");
   // Held on the screen rather than in either form: the same code has to reach an
@@ -100,7 +104,7 @@ export default function SignupScreen() {
         </Text>
         <Link href="/(auth)/login" asChild>
           <Pressable className="mt-2 items-center rounded-lg bg-orange-500 py-3">
-            <Text className="font-semibold text-white">Go to Login</Text>
+            <Text className="text-base font-semibold text-white">Go to Login</Text>
           </Pressable>
         </Link>
       </AuthShell>
@@ -108,59 +112,30 @@ export default function SignupScreen() {
   }
 
   return (
-    <AuthShell>
-      <View className="space-y-1">
-        <Text className="text-center text-3xl font-extrabold text-gray-900">Create Account</Text>
-        <Text className="text-center text-sm text-gray-500">
-          Join {siteName}. Your mobile number is all it takes.
-        </Text>
-      </View>
+    <AuthShell showPerks>
+      <AuthHeading title="Create your account">Your mobile number is all it takes.</AuthHeading>
 
-      <View className="flex-row rounded-lg bg-gray-100 p-1">
-        <Pressable
-          onPress={() => {
-            setMethod("phone");
-            requestOtpMutation.reset();
-          }}
-          className={`flex-1 rounded-md py-2 ${method === "phone" ? "bg-white" : ""}`}
-        >
-          <Text
-            className={`text-center text-sm font-semibold ${
-              method === "phone" ? "text-gray-900" : "text-gray-500"
-            }`}
-          >
-            Mobile number
-          </Text>
-        </Pressable>
-        <Pressable
-          onPress={() => {
-            setMethod("email");
-            signupEmailMutation.reset();
-          }}
-          className={`flex-1 rounded-md py-2 ${method === "email" ? "bg-white" : ""}`}
-        >
-          <Text
-            className={`text-center text-sm font-semibold ${
-              method === "email" ? "text-gray-900" : "text-gray-500"
-            }`}
-          >
-            Email
-          </Text>
-        </Pressable>
-      </View>
+      <AuthMethodTabs
+        method={method}
+        onChange={(next) => {
+          setMethod(next);
+          if (next === "phone") requestOtpMutation.reset();
+          else signupEmailMutation.reset();
+        }}
+      />
 
       {/* Keyed so a tab switch remounts the inputs: reusing the phone field's
           native view for the email field kept a stale Android IME session
           and swallowed keystrokes (the same fix as on the login screen). */}
       {method === "email" ? (
-        <View key={method} className="space-y-4">
+        <View key={method} className="gap-5">
           {signupEmailMutation.isError && (
             <Text className="text-sm font-medium text-red-600">
               {signupEmailMutation.error.message}
             </Text>
           )}
 
-          <View className="space-y-2">
+          <View className="gap-2">
             <Text className="text-sm font-medium text-gray-900">Email Address</Text>
             <Controller
               control={emailForm.control}
@@ -176,7 +151,7 @@ export default function SignupScreen() {
                   keyboardType="email-address"
                   autoComplete="email"
                   textContentType="emailAddress"
-                  className="rounded-lg border border-gray-300 px-4 py-3"
+                  className={authInputClass}
                 />
               )}
             />
@@ -187,7 +162,7 @@ export default function SignupScreen() {
             )}
           </View>
 
-          <View className="space-y-2">
+          <View className="gap-2">
             <Text className="text-sm font-medium text-gray-900">Password</Text>
             <Controller
               control={emailForm.control}
@@ -203,7 +178,7 @@ export default function SignupScreen() {
                   autoComplete="new-password"
                   textContentType="newPassword"
                   autoCapitalize="none"
-                  className="rounded-lg border border-gray-300 px-4 py-3"
+                  className={authInputClass}
                 />
               )}
             />
@@ -220,28 +195,25 @@ export default function SignupScreen() {
             error={referralError}
           />
 
-          <Pressable
+          <SubmitButton
             onPress={emailForm.handleSubmit(
               withReferral((data: SignupEmailInput) => signupEmailMutation.mutate(data)),
             )}
-            disabled={signupEmailMutation.isPending}
             testID="signup-submit"
-            className="items-center rounded-lg bg-orange-500 py-3 disabled:opacity-50"
-          >
-            <Text className="font-semibold text-white">
-              {signupEmailMutation.isPending ? "Creating account..." : "Sign Up with Email"}
-            </Text>
-          </Pressable>
+            label="Sign Up with Email"
+            pending={signupEmailMutation.isPending}
+            pendingLabel="Creating account…"
+          />
         </View>
       ) : (
-        <View key={method} className="space-y-4">
+        <View key={method} className="gap-5">
           {requestOtpMutation.isError && (
             <Text className="text-sm font-medium text-red-600">
               {requestOtpMutation.error.message}
             </Text>
           )}
 
-          <View className="space-y-2">
+          <View className="gap-2">
             <Text className="text-sm font-medium text-gray-900">Mobile number</Text>
             <Controller
               control={phoneForm.control}
@@ -269,29 +241,23 @@ export default function SignupScreen() {
             error={referralError}
           />
 
-          <Pressable
+          <SubmitButton
             onPress={phoneForm.handleSubmit(
               withReferral((data: RequestOtpInput) =>
                 requestOtpMutation.mutate({ phone: data.phone, channel: data.channel }),
               ),
             )}
-            disabled={requestOtpMutation.isPending}
-            className="items-center rounded-lg bg-orange-500 py-3 disabled:opacity-50"
-          >
-            <Text className="font-semibold text-white">
-              {requestOtpMutation.isPending ? "Sending OTP..." : "Send OTP on WhatsApp"}
-            </Text>
-          </Pressable>
+            motion="send"
+            label="Send OTP on WhatsApp"
+            pending={requestOtpMutation.isPending}
+            pendingLabel="Sending OTP…"
+          />
         </View>
       )}
 
       <ConsentNotice />
 
-      <Link href="/(auth)/login" asChild>
-        <Pressable className="items-center rounded-lg border border-gray-300 py-3">
-          <Text className="font-semibold text-gray-900">Sign In</Text>
-        </Pressable>
-      </Link>
+      <AuthSwitch question="Already have an account?" action="Sign In" href="/(auth)/login" />
     </AuthShell>
   );
 }

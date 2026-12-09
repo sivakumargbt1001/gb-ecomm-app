@@ -11,26 +11,39 @@ import {
   type RequestOtpInput,
 } from "@geekbase-labs/shared-types";
 
-import { AuthShell } from "../../src/components/auth/auth-shell";
+import {
+  AuthHeading,
+  AuthMethodTabs,
+  AuthShell,
+  AuthSwitch,
+  authInputClass,
+  type AuthMethod,
+} from "../../src/components/auth/auth-shell";
+import { SubmitButton } from "../../src/components/auth/submit-button";
 import { ConsentNotice } from "../../src/components/auth/consent-notice";
 import { loginWithEmail, requestOtp } from "../../src/lib/auth-api";
 import { setAuthToken } from "../../src/lib/api-client";
 import { useAuthStore } from "../../src/lib/auth-store";
-import { useSiteTheme } from "../../src/lib/site-theme-context";
-import { routeAfterLogin } from "../../src/lib/profile-setup";
 import { usePhoneOtpRequired } from "../../src/lib/site-theme-context";
+import { settlePendingPhone, usePendingPhone } from "../../src/lib/pending-phone";
+import { needsProfileSetup, routeAfterLogin } from "../../src/lib/profile-setup";
 import { saveTokens } from "../../src/lib/token-storage";
 import { mergeGuestCart } from "../../src/lib/cart-api";
 import { PhoneField } from "../../src/components/ui/phone-field";
 
-type Method = "email" | "phone";
-
 export default function LoginScreen() {
-  const { siteName } = useSiteTheme();
   const setUser = useAuthStore((state) => state.setUser);
   const phoneOtpRequired = usePhoneOtpRequired();
   // Mobile first: an OTP asks nothing of the shopper but the phone in hand.
-  const [method, setMethod] = useState<Method>("phone");
+  const [method, setMethod] = useState<AuthMethod>("phone");
+  // The code screen comes back here when the number is saved but unverified:
+  // that needs the email sign-in, so the email tab opens.
+  const { pending: pendingPhone, setPending: setPendingPhone } = usePendingPhone();
+  const [seenPending, setSeenPending] = useState<typeof pendingPhone>(null);
+  if (pendingPhone !== seenPending) {
+    setSeenPending(pendingPhone);
+    if (pendingPhone) setMethod("email");
+  }
 
   const emailForm = useForm<LoginEmailInput>({
     resolver: zodResolver(LoginEmailSchema),
@@ -55,12 +68,14 @@ export default function LoginScreen() {
         });
         return;
       }
-      const { user, tokens } = result;
+      const { user: signedIn, tokens } = result;
       await saveTokens(tokens);
       setAuthToken(tokens.accessToken);
+      const { user, unproven } = await settlePendingPhone(signedIn);
       setUser(user);
       mergeGuestCart().catch(() => {});
       router.replace(routeAfterLogin(user, phoneOtpRequired));
+      if (unproven && !needsProfileSetup(user, phoneOtpRequired)) router.push("/account/profile");
     },
   });
 
@@ -75,56 +90,43 @@ export default function LoginScreen() {
   });
 
   return (
-    <AuthShell>
-      <View className="space-y-1">
-        <Text className="text-center text-3xl font-extrabold text-gray-900">Welcome Back</Text>
-        <Text className="text-center text-sm text-gray-500">
-          Welcome back to {siteName}. Sign in with your mobile number or email.
-        </Text>
-      </View>
+    <AuthShell showPerks>
+      <AuthHeading title="Sign in">
+        {method === "phone"
+          ? "We'll send a one-time code to your WhatsApp."
+          : "Use the email and password on your account."}
+      </AuthHeading>
 
-      <View className="flex-row rounded-lg bg-gray-100 p-1">
-        <Pressable
-          onPress={() => {
-            setMethod("phone");
+      <AuthMethodTabs
+        method={method}
+        onChange={(next) => {
+          setMethod(next);
+          if (next === "phone") {
+            setPendingPhone(null);
             requestOtpMutation.reset();
-          }}
-          className={`flex-1 rounded-md py-2 ${method === "phone" ? "bg-white" : ""}`}
-        >
-          <Text
-            className={`text-center text-sm font-semibold ${
-              method === "phone" ? "text-gray-900" : "text-gray-500"
-            }`}
-          >
-            Mobile number
-          </Text>
-        </Pressable>
-        <Pressable
-          onPress={() => {
-            setMethod("email");
+          } else {
             loginEmailMutation.reset();
-          }}
-          className={`flex-1 rounded-md py-2 ${method === "email" ? "bg-white" : ""}`}
-        >
-          <Text
-            className={`text-center text-sm font-semibold ${
-              method === "email" ? "text-gray-900" : "text-gray-500"
-            }`}
-          >
-            Email
-          </Text>
-        </Pressable>
-      </View>
+          }
+        }}
+      />
 
       {method === "email" ? (
-        <View key={method} className="space-y-4">
+        <View key={method} className="gap-5">
+          {pendingPhone ? (
+            <View className="rounded-lg bg-gray-100 p-3" testID="verify-phone-notice">
+              <Text className="text-sm text-gray-900">
+                <Text className="font-semibold">{pendingPhone.phone}</Text> is saved on an account
+                but not verified yet. Sign in with that account&apos;s email to verify it now.
+              </Text>
+            </View>
+          ) : null}
           {loginEmailMutation.isError && (
             <Text className="text-sm font-medium text-red-600">
               {loginEmailMutation.error.message}
             </Text>
           )}
 
-          <View className="space-y-2">
+          <View className="gap-2">
             <Text className="text-sm font-medium text-gray-900">Email Address</Text>
             <Controller
               control={emailForm.control}
@@ -144,7 +146,7 @@ export default function LoginScreen() {
                   keyboardType="email-address"
                   autoComplete="email"
                   textContentType="emailAddress"
-                  className="rounded-lg border border-gray-300 px-4 py-3"
+                  className={authInputClass}
                   testID="login-email"
                 />
               )}
@@ -156,7 +158,7 @@ export default function LoginScreen() {
             )}
           </View>
 
-          <View className="space-y-2">
+          <View className="gap-2">
             <View className="flex-row items-center justify-between">
               <Text className="text-sm font-medium text-gray-900">Password</Text>
               <Link href="/(auth)/forgot-password" asChild>
@@ -178,7 +180,7 @@ export default function LoginScreen() {
                   autoComplete="password"
                   textContentType="password"
                   autoCapitalize="none"
-                  className="rounded-lg border border-gray-300 px-4 py-3"
+                  className={authInputClass}
                   testID="login-password"
                 />
               )}
@@ -190,26 +192,23 @@ export default function LoginScreen() {
             )}
           </View>
 
-          <Pressable
+          <SubmitButton
             onPress={emailForm.handleSubmit((data) => loginEmailMutation.mutate(data))}
-            disabled={loginEmailMutation.isPending}
-            className="items-center rounded-lg bg-orange-500 py-3 disabled:opacity-50"
             testID="login-submit"
-          >
-            <Text className="font-semibold text-white">
-              {loginEmailMutation.isPending ? "Logging in..." : "Log In with Email"}
-            </Text>
-          </Pressable>
+            label="Log In with Email"
+            pending={loginEmailMutation.isPending}
+            pendingLabel="Logging in…"
+          />
         </View>
       ) : (
-        <View key={method} className="space-y-4">
+        <View key={method} className="gap-5">
           {requestOtpMutation.isError && (
             <Text className="text-sm font-medium text-red-600">
               {requestOtpMutation.error.message}
             </Text>
           )}
 
-          <View className="space-y-2">
+          <View className="gap-2">
             <Text className="text-sm font-medium text-gray-900">Mobile number</Text>
             <Controller
               control={phoneForm.control}
@@ -231,25 +230,19 @@ export default function LoginScreen() {
             )}
           </View>
 
-          <Pressable
+          <SubmitButton
             onPress={phoneForm.handleSubmit((data) => requestOtpMutation.mutate(data))}
-            disabled={requestOtpMutation.isPending}
-            className="items-center rounded-lg bg-orange-500 py-3 disabled:opacity-50"
-          >
-            <Text className="font-semibold text-white">
-              {requestOtpMutation.isPending ? "Sending OTP..." : "Send OTP on WhatsApp"}
-            </Text>
-          </Pressable>
+            motion="send"
+            label="Send OTP on WhatsApp"
+            pending={requestOtpMutation.isPending}
+            pendingLabel="Sending OTP…"
+          />
         </View>
       )}
 
       <ConsentNotice />
 
-      <Link href="/(auth)/signup" asChild>
-        <Pressable className="items-center rounded-lg border border-gray-300 py-3">
-          <Text className="font-semibold text-gray-900">Create an Account</Text>
-        </Pressable>
-      </Link>
+      <AuthSwitch question="New customer?" action="Create an Account" href="/(auth)/signup" />
     </AuthShell>
   );
 }

@@ -17,12 +17,14 @@ function ContactRow({
   value,
   verified,
   href,
+  verifyHref,
   testID,
 }: {
   label: string;
   value: string | null;
   verified: boolean;
   href: "/account/change-email" | "/account/change-phone";
+  verifyHref?: "/account/verify-phone";
   testID: string;
 }) {
   return (
@@ -33,7 +35,17 @@ function ContactRow({
           {value ?? "Not added yet"}
           {value && verified ? "  ✓" : ""}
         </Text>
+        {value && !verified && verifyHref ? (
+          <Text className="text-xs text-neutral-500">Not verified</Text>
+        ) : null}
       </View>
+      {value && !verified && verifyHref ? (
+        <Link href={verifyHref} asChild>
+          <Pressable className="rounded-lg bg-orange-500 px-3 py-2" testID={`${testID}-verify`}>
+            <Text className="text-sm font-semibold text-white">Verify now</Text>
+          </Pressable>
+        </Link>
+      ) : null}
       <Link href={href} asChild>
         <Pressable className="rounded-lg border border-neutral-300 px-3 py-2">
           <Text className="text-sm font-medium text-neutral-900">{value ? "Change" : "Add"}</Text>
@@ -120,6 +132,7 @@ function ProfileForm() {
           value={user.phone}
           verified={user.phoneVerified}
           href="/account/change-phone"
+          verifyHref="/account/verify-phone"
           testID="contact-phone"
         />
       </View>

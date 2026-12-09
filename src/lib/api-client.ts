@@ -54,17 +54,38 @@ export function refreshSession(): Promise<boolean> {
   return refreshInFlight;
 }
 
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    public readonly status: number,
+    public readonly code?: string,
+  ) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
+// The number was proven with the right code, but it is saved on an account
+// unverified, so it cannot open that account by itself.
+export function isPhoneUnverified(error: unknown): boolean {
+  return error instanceof ApiError && error.code === "phone_unverified";
+}
+
 // The backend answers a rejected request with `{ error }` written for the
 // shopper ("Invalid email or password"); the screens show it as-is, like the
 // website does, and fall back to the status only when there is no such body.
-async function errorMessage(response: Response): Promise<string> {
+// A `code` beside it names a refusal the screens act on.
+async function errorFromResponse(response: Response): Promise<ApiError> {
+  let message = `API request failed: ${response.status} ${response.statusText}`;
+  let code: string | undefined;
   try {
-    const body = (await response.json()) as { error?: unknown };
-    if (typeof body.error === "string" && body.error) return body.error;
+    const body = (await response.json()) as { error?: unknown; code?: unknown };
+    if (typeof body.error === "string" && body.error) message = body.error;
+    if (typeof body.code === "string") code = body.code;
   } catch {
     // not JSON
   }
-  return `API request failed: ${response.status} ${response.statusText}`;
+  return new ApiError(message, response.status, code);
 }
 
 export type ApiRequestOptions = Omit<RequestInit, "body"> & {
@@ -106,7 +127,7 @@ export async function apiFetch<TResponse>(
   }
 
   if (!response.ok) {
-    throw new Error(await errorMessage(response));
+    throw await errorFromResponse(response);
   }
 
   if (response.status === 204) {
