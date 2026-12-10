@@ -1,14 +1,19 @@
 import type { User } from "@geekbase-labs/shared-types";
 
 import {
+  addressBody,
   canUseSourcingFor,
+  categoriesBody,
+  detailsBody,
   mapsUrl,
+  newSourceBody,
+  notesBody,
   offeringBody,
   rupeesToPaise,
-  sourceBody,
   telUrl,
   whatsappUrl,
-  type SourceDraft,
+  type AddressDraft,
+  type DetailsDraft,
 } from "../sourcing";
 
 const user = (overrides: Partial<User> = {}): User => ({
@@ -74,72 +79,115 @@ describe("links", () => {
   });
 });
 
-const draft: SourceDraft = {
+const details: DetailsDraft = {
   name: " Sri Murugan Traders ",
   ownerName: "Murugan",
   phone: "9876543210",
-  whatsapp: "",
+  whatsapp: "9876543211",
+  community: "no",
+  whatsappCommunity: "",
+};
+const address: AddressDraft = {
   address: "12 Market Road",
   city: "Tiruppur",
   state: "Tamil Nadu",
   pincode: "641601",
   latitude: "11.1085",
   longitude: "77.3411",
-  notes: "",
-  paymentModes: [],
-  gstin: "",
-  labelling: "",
 };
+const refused = (pattern: RegExp) => ({ ok: false, error: expect.stringMatching(pattern) });
 
-describe("sourceBody", () => {
-  it("trims, turns coordinates into numbers and leaves out empty optionals", () => {
-    const result = sourceBody(draft);
-    expect(result).toEqual({
+describe("detailsBody", () => {
+  it("trims, and clears the community when there is none", () => {
+    expect(detailsBody(details)).toEqual({
       ok: true,
-      value: expect.objectContaining({ name: "Sri Murugan Traders", latitude: 11.1085, longitude: 77.3411 }),
+      value: {
+        name: "Sri Murugan Traders",
+        ownerName: "Murugan",
+        phone: "9876543210",
+        whatsapp: "9876543211",
+        hasWhatsappCommunity: false,
+        whatsappCommunity: null,
+      },
     });
+  });
+
+  it("needs a WhatsApp number and an answer about the community, and says which is missing", () => {
+    expect(detailsBody({ ...details, whatsapp: "" })).toEqual(refused(/WhatsApp number/));
+    expect(detailsBody({ ...details, phone: "12" })).toEqual(refused(/phone number/));
+    expect(detailsBody({ ...details, community: "" })).toEqual(refused(/Not available/));
+    expect(detailsBody({ ...details, community: "yes" })).toEqual(refused(/community link or name/));
+    expect(detailsBody({ ...details, community: "yes", whatsappCommunity: "Murugan group" })).toEqual({
+      ok: true,
+      value: expect.objectContaining({ hasWhatsappCommunity: true, whatsappCommunity: "Murugan group" }),
+    });
+  });
+});
+
+describe("addressBody", () => {
+  it("turns coordinates into numbers, and clears emptied ones", () => {
+    expect(addressBody(address)).toEqual({ ok: true, value: expect.objectContaining({ latitude: 11.1085, longitude: 77.3411 }) });
+    expect(addressBody({ ...address, latitude: "", longitude: "" })).toEqual({
+      ok: true,
+      value: expect.objectContaining({ latitude: null, longitude: null }),
+    });
+  });
+
+  it("refuses half a location, a bad one and a short pincode", () => {
+    expect(addressBody({ ...address, longitude: "" })).toEqual(refused(/both latitude and longitude/));
+    expect(addressBody({ ...address, latitude: "north" })).toEqual(refused(/location/));
+    expect(addressBody({ ...address, pincode: "64" })).toEqual(refused(/pincode/));
+  });
+});
+
+describe("newSourceBody", () => {
+  it("joins the first two steps and leaves out what is empty", () => {
+    const result = newSourceBody(details, { ...address, latitude: "", longitude: "" });
+    expect(result).toEqual({ ok: true, value: expect.objectContaining({ name: "Sri Murugan Traders", city: "Tiruppur", hasWhatsappCommunity: false }) });
     if (result.ok) {
-      expect("whatsapp" in result.value).toBe(false);
-      expect("notes" in result.value).toBe(false);
+      expect("latitude" in result.value).toBe(false);
+      expect("whatsappCommunity" in result.value).toBe(false);
     }
   });
 
-  it("allows no coordinates, but not half of them", () => {
-    expect(sourceBody({ ...draft, latitude: "", longitude: "" }).ok).toBe(true);
-    expect(sourceBody({ ...draft, longitude: "" }).ok).toBe(false);
+  it("stops at the first step with a problem", () => {
+    expect(newSourceBody({ ...details, name: " " }, { ...address, pincode: "1" })).toEqual(refused(/supplier name/));
+    expect(newSourceBody(details, { ...address, pincode: "1" })).toEqual(refused(/pincode/));
   });
+});
 
-  it("explains what is wrong in words", () => {
-    const result = sourceBody({ ...draft, phone: "12" });
-    expect(result).toEqual({ ok: false, error: expect.stringMatching(/phone/i) });
-    expect(sourceBody({ ...draft, pincode: "64" })).toEqual({ ok: false, error: expect.stringMatching(/pincode/i) });
-    expect(sourceBody({ ...draft, gstin: "33ABC" })).toEqual({ ok: false, error: expect.stringMatching(/GSTIN/) });
-  });
-
-  it("carries payment modes, GSTIN and labelling, and leaves them out when empty", () => {
-    const result = sourceBody({ ...draft, paymentModes: ["gst_bill", "cash"], gstin: "33ABCDE1234F1Z5", labelling: "own_label" });
-    expect(result).toEqual({
+describe("categoriesBody and notesBody", () => {
+  it("sends several categories and fabrics", () => {
+    expect(categoriesBody({ categories: ["gift_items", "mens_wear"], fabrics: ["linen", "cotton"], otherFabrics: " " })).toEqual({
       ok: true,
-      value: expect.objectContaining({ paymentModes: ["cash", "gst_bill"], gstin: "33ABCDE1234F1Z5", labelling: "own_label" }),
+      value: { categories: ["mens_wear", "gift_items"], fabrics: ["cotton", "linen"], otherFabrics: null },
     });
-    const bare = sourceBody(draft);
-    if (bare.ok) {
-      expect("gstin" in bare.value).toBe(false);
-      expect("labelling" in bare.value).toBe(false);
-    }
+  });
+
+  it("clears emptied notes and checks the GST number", () => {
+    const notes = { notes: "", gstin: "", paymentModes: [], labelling: "" as const };
+    expect(notesBody(notes)).toEqual({ ok: true, value: { notes: null, gstin: null, paymentModes: [], labelling: null } });
+    expect(notesBody({ ...notes, gstin: "33ABC" })).toEqual(refused(/GSTIN/));
+    expect(notesBody({ ...notes, notes: "Wants advance", gstin: "33ABCDE1234F1Z5", paymentModes: ["gst_bill", "cash"], labelling: "own_label" })).toEqual({
+      ok: true,
+      value: { notes: "Wants advance", gstin: "33ABCDE1234F1Z5", paymentModes: ["cash", "gst_bill"], labelling: "own_label" },
+    });
   });
 });
 
 describe("offeringBody", () => {
-  const offering = { productName: "Cotton fabric", category: "Textiles", specification: "", unit: "metre", moq: "", qualityRating: "4" };
+  const offering = { productName: "Formal shirt", productType: "mens_shirts" as const, specification: "", unit: "piece", moq: "", qualityRating: "4" };
 
-  it("builds the body and keeps the optional fields out when empty", () => {
-    const result = offeringBody(offering);
-    expect(result).toEqual({ ok: true, value: { productName: "Cotton fabric", category: "Textiles", unit: "metre", qualityRating: 4 } });
+  it("files the product under its type and keeps the optional fields out when empty", () => {
+    expect(offeringBody(offering)).toEqual({
+      ok: true,
+      value: { productName: "Formal shirt", productType: "mens_shirts", category: "Men's Wear: Shirts", unit: "piece", qualityRating: 4 },
+    });
   });
 
-  it("reads a minimum order and refuses a missing product", () => {
+  it("reads a minimum order and refuses a missing product or type", () => {
     expect(offeringBody({ ...offering, moq: "100" })).toEqual({ ok: true, value: expect.objectContaining({ moq: 100 }) });
     expect(offeringBody({ ...offering, productName: " " }).ok).toBe(false);
+    expect(offeringBody({ ...offering, productType: "" })).toEqual(refused(/type of product/));
   });
 });

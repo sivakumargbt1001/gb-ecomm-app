@@ -2,7 +2,7 @@ import * as ImagePicker from "expo-image-picker";
 import * as Location from "expo-location";
 import { useState } from "react";
 
-import type { PickedPhoto } from "./sourcing-api";
+import type { PickedCatalog, PickedPhoto } from "./sourcing-api";
 
 export type ProofShot = {
   photo: PickedPhoto;
@@ -10,6 +10,18 @@ export type ProofShot = {
   longitude: number;
   capturedAt: string;
 };
+
+const CAMERA_DENIED = "Camera access was denied. Allow it in settings to take photos.";
+
+// A visiting card proves nothing about where anyone was, so its photo carries
+// no location and needs no location permission.
+export async function takeCardPhoto(): Promise<PickedCatalog | null> {
+  const camera = await ImagePicker.requestCameraPermissionsAsync();
+  if (!camera.granted) throw new Error(CAMERA_DENIED);
+  const result = await ImagePicker.launchCameraAsync({ mediaTypes: ["images"], quality: 0.7 });
+  const asset = result.canceled ? undefined : result.assets[0];
+  return asset ? { uri: asset.uri, name: asset.fileName ?? "visiting-card.jpg", mimeType: asset.mimeType ?? "image/jpeg" } : null;
+}
 
 const FIX_TIMEOUT_MS = 20_000;
 // A last known position counts only if the phone had it moments ago: an old
@@ -39,7 +51,7 @@ export function useProofCamera() {
     try {
       const camera = await ImagePicker.requestCameraPermissionsAsync();
       if (!camera.granted) {
-        setError("Camera access was denied. Allow it in settings to take photos.");
+        setError(CAMERA_DENIED);
         return null;
       }
       const location = await Location.requestForegroundPermissionsAsync();

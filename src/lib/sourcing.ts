@@ -1,13 +1,20 @@
 import {
   CreateSourceOfferingSchema,
   CreateSourceSchema,
+  UpdateSourceSchema,
   canUseSourcing,
   effectiveRoles,
+  productTypePath,
   type CreateSourceInput,
   type CreateSourceOfferingInput,
+  type SourceCategory,
+  type SourceDetail,
+  type SourceFabric,
   type SourceLabelling,
   type SourcePaymentMode,
+  type SourceProductType,
   type SourceStatus,
+  type UpdateSourceInput,
   type User,
 } from "@geekbase-labs/shared-types";
 
@@ -39,22 +46,53 @@ export function mapsUrl(latitude: number | null, longitude: number | null, fallb
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(target)}`;
 }
 
-export type SourceDraft = {
+// What is typed in each step of the form, as text until it is sent.
+export type DetailsDraft = {
   name: string;
   ownerName: string;
   phone: string;
   whatsapp: string;
+  community: "" | "yes" | "no";
+  whatsappCommunity: string;
+};
+export type AddressDraft = {
   address: string;
   city: string;
   state: string;
   pincode: string;
   latitude: string;
   longitude: string;
-  notes: string;
-  paymentModes: SourcePaymentMode[];
-  gstin: string;
-  labelling: SourceLabelling | "";
 };
+export type CategoriesDraft = { categories: SourceCategory[]; fabrics: SourceFabric[]; otherFabrics: string };
+export type NotesDraft = { notes: string; gstin: string; paymentModes: SourcePaymentMode[]; labelling: SourceLabelling | "" };
+
+export const detailsDraft = (source?: SourceDetail): DetailsDraft => ({
+  name: source?.name ?? "",
+  ownerName: source?.ownerName ?? "",
+  phone: source?.phone ?? "",
+  whatsapp: source?.whatsapp ?? "",
+  community: source?.hasWhatsappCommunity === true ? "yes" : source?.hasWhatsappCommunity === false ? "no" : "",
+  whatsappCommunity: source?.whatsappCommunity ?? "",
+});
+export const addressDraft = (source?: SourceDetail): AddressDraft => ({
+  address: source?.address ?? "",
+  city: source?.city ?? "",
+  state: source?.state ?? "",
+  pincode: source?.pincode ?? "",
+  latitude: source?.latitude?.toString() ?? "",
+  longitude: source?.longitude?.toString() ?? "",
+});
+export const categoriesDraft = (source: SourceDetail): CategoriesDraft => ({
+  categories: source.categories,
+  fabrics: source.fabrics,
+  otherFabrics: source.otherFabrics ?? "",
+});
+export const notesDraft = (source: SourceDetail): NotesDraft => ({
+  notes: source.notes ?? "",
+  gstin: source.gstin ?? "",
+  paymentModes: source.paymentModes,
+  labelling: source.labelling ?? "",
+});
 
 export const STATUS_LABEL: Record<SourceStatus, string> = {
   lead: "Draft",
@@ -76,7 +114,9 @@ const FIELD_NAMES: Record<string, string> = {
   pincode: "pincode",
   latitude: "location",
   longitude: "location",
-  gstin: "GSTIN",
+  gstin: "GST number",
+  notes: "notes",
+  otherFabrics: "other fabrics",
   productName: "product",
   category: "category",
   unit: "unit",
@@ -87,38 +127,75 @@ const FIELD_NAMES: Record<string, string> = {
 function describeProblem(issue: { path: PropertyKey[]; message: string } | undefined): string {
   if (!issue) return "Check the details and try again.";
   const field = FIELD_NAMES[String(issue.path[0] ?? "")];
-  if (issue.message === "Enter a valid phone number") return "Enter a valid phone number (10 to 13 digits).";
+  if (issue.message === "Enter a valid phone number") return `Enter a valid ${field ?? "phone number"} (10 to 13 digits).`;
+  if (issue.path[0] === "whatsappCommunity") return `${issue.message}.`;
   if (issue.message === "Enter a 6-digit pincode") return "Enter a 6-digit pincode.";
   if (issue.message.startsWith("Latitude and longitude")) return "Give both latitude and longitude, or neither.";
   if (issue.message.startsWith("Enter a valid 15-character GSTIN")) return `${issue.message}.`;
   return field ? `Check the ${field}.` : "Check the details and try again.";
 }
 
-export function sourceBody(draft: SourceDraft): Built<CreateSourceInput> {
-  const latitude = draft.latitude.trim();
-  const longitude = draft.longitude.trim();
-  const parsed = CreateSourceSchema.safeParse({
-    name: draft.name.trim(),
-    ownerName: draft.ownerName.trim(),
-    phone: draft.phone.trim(),
-    address: draft.address.trim(),
-    city: draft.city.trim(),
-    state: draft.state,
-    pincode: draft.pincode.trim(),
-    ...(draft.whatsapp.trim() ? { whatsapp: draft.whatsapp.trim() } : {}),
-    ...(draft.notes.trim() ? { notes: draft.notes.trim() } : {}),
-    paymentModes: draft.paymentModes,
-    ...(draft.gstin.trim() ? { gstin: draft.gstin.trim() } : {}),
-    ...(draft.labelling ? { labelling: draft.labelling } : {}),
-    ...(latitude ? { latitude: Number(latitude) } : {}),
-    ...(longitude ? { longitude: Number(longitude) } : {}),
+// Checked against the same rules as the server. An emptied field is sent as
+// null, so it is cleared rather than left as it was.
+function checked(values: UpdateSourceInput): Built<UpdateSourceInput> {
+  const parsed = UpdateSourceSchema.safeParse(values);
+  return parsed.success ? { ok: true, value: parsed.data } : { ok: false, error: describeProblem(parsed.error.issues[0]) };
+}
+
+export function detailsBody(draft: DetailsDraft): Built<UpdateSourceInput> {
+  const result = checked({
+    name: draft.name,
+    ownerName: draft.ownerName,
+    phone: draft.phone,
+    whatsapp: draft.whatsapp,
+    hasWhatsappCommunity: draft.community === "yes",
+    whatsappCommunity: draft.community === "yes" ? draft.whatsappCommunity.trim() || null : null,
   });
+  if (result.ok && draft.community === "") return { ok: false, error: "Say whether they have a WhatsApp community, or choose Not available." };
+  return result;
+}
+
+const coordinate = (text: string) => (text.trim() === "" ? null : Number(text));
+
+export function addressBody(draft: AddressDraft): Built<UpdateSourceInput> {
+  if ((draft.latitude.trim() === "") !== (draft.longitude.trim() === "")) {
+    return { ok: false, error: "Give both latitude and longitude, or neither." };
+  }
+  return checked({
+    address: draft.address,
+    city: draft.city,
+    state: draft.state,
+    pincode: draft.pincode,
+    latitude: coordinate(draft.latitude),
+    longitude: coordinate(draft.longitude),
+  });
+}
+
+export const categoriesBody = (draft: CategoriesDraft): Built<UpdateSourceInput> =>
+  checked({ categories: draft.categories, fabrics: draft.fabrics, otherFabrics: draft.otherFabrics.trim() || null });
+
+export const notesBody = (draft: NotesDraft): Built<UpdateSourceInput> =>
+  checked({
+    notes: draft.notes.trim() || null,
+    gstin: draft.gstin.trim() || null,
+    paymentModes: draft.paymentModes,
+    labelling: draft.labelling || null,
+  });
+
+// A new supplier needs its first two steps before it can be saved.
+export function newSourceBody(details: DetailsDraft, address: AddressDraft): Built<CreateSourceInput> {
+  const first = detailsBody(details);
+  if (!first.ok) return first;
+  const second = addressBody(address);
+  if (!second.ok) return second;
+  const given = Object.fromEntries(Object.entries({ ...first.value, ...second.value }).filter(([, value]) => value !== null));
+  const parsed = CreateSourceSchema.safeParse(given);
   return parsed.success ? { ok: true, value: parsed.data } : { ok: false, error: describeProblem(parsed.error.issues[0]) };
 }
 
 export type OfferingDraft = {
   productName: string;
-  category: string;
+  productType: SourceProductType | "";
   specification: string;
   unit: string;
   moq: string;
@@ -126,9 +203,11 @@ export type OfferingDraft = {
 };
 
 export function offeringBody(draft: OfferingDraft): Built<CreateSourceOfferingInput> {
+  if (!draft.productType) return { ok: false, error: "Choose what type of product it is." };
   const parsed = CreateSourceOfferingSchema.safeParse({
     productName: draft.productName.trim(),
-    category: draft.category.trim(),
+    productType: draft.productType,
+    category: productTypePath(draft.productType),
     unit: draft.unit.trim(),
     qualityRating: Number(draft.qualityRating),
     ...(draft.specification.trim() ? { specification: draft.specification.trim() } : {}),

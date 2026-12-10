@@ -96,7 +96,9 @@ function Compare() {
           </Text>
           <Link href={{ pathname: "/account/sourcing/[id]", params: { id: row.source.id } }} asChild>
             <Pressable accessibilityRole="button">
-              <Text className="text-sm font-semibold text-orange-700">{row.source.name}</Text>
+              <Text className="text-sm font-semibold text-orange-700">
+                {row.source.name} <Text className="font-normal text-neutral-500">{row.source.code}</Text>
+              </Text>
             </Pressable>
           </Link>
           <Text className="text-xs text-neutral-500">

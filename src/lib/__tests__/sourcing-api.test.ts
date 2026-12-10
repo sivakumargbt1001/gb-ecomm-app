@@ -1,5 +1,5 @@
 import { apiFetch } from "../api-client";
-import { addQuote, compareProduct, deleteSource, listSources, submitSource, uploadSourcePhoto } from "../sourcing-api";
+import { addQuote, compareProduct, deleteSource, listSources, submitSource, uploadSourceCatalog, uploadSourcePhoto } from "../sourcing-api";
 
 jest.mock("../api-client");
 const mockApiFetch = apiFetch as jest.MockedFunction<typeof apiFetch>;
@@ -52,6 +52,21 @@ describe("sourcing-api", () => {
     expect(options.body.get("offeringId")).toBe("off-1");
     expect(options.body.get("latitude")).toBe("11.1085");
     expect(options.body.get("capturedAt")).toBe("2026-12-08T05:00:00.000Z");
+  });
+
+  it("says which view a shop photo shows, and which file is a visiting card", async () => {
+    mockApiFetch.mockResolvedValue({ source: { id: "s" } });
+    await uploadSourcePhoto("s-1", { uri: "file:///photo.jpg" }, {
+      kind: "shop",
+      shopView: "exterior",
+      latitude: 11.1085,
+      longitude: 77.3411,
+      capturedAt: "2026-12-08T05:00:00.000Z",
+    });
+    await uploadSourceCatalog("s-1", { uri: "file:///card.jpg", name: "card.jpg", mimeType: "image/jpeg" }, "visiting_card");
+    const sent = mockApiFetch.mock.calls.map(([, options]) => (options as { body: FormData }).body);
+    expect(sent[0]?.get("shopView")).toBe("exterior");
+    expect(sent[1]?.get("kind")).toBe("visiting_card");
   });
 
   it("submitSource hands the supplier over for review", async () => {

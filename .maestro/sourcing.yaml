@@ -1,11 +1,11 @@
 # Phase 20.5 — Sourcing, part 2 of 2 (Maestro)
 #
 # Runs straight after sourcing-sign-in.yaml, on the code screen it leaves open.
-# A source admin finds the Sourcing row on Account, sees a supplier someone else
-# added as read-only, adds their own supplier with one-tap GPS, logs a material
-# and a price, photographs the shop and the material with the camera, takes
-# their own photo and submits it for review. Until a super admin approves it,
-# it stays out of Compare prices.
+# A source admin finds the Sourcing row on Account, does not see a supplier
+# someone else added, then fills the form step by step: contact details, address
+# with one-tap GPS, the three shop photos, a category with a product, its price
+# and photo, notes, and their own photo, and submits it for review. Until a
+# super admin approves it, it stays out of Compare prices.
 #
 # Prerequisites (besides part 1's):
 #   - a supplier added by ANOTHER person, named ${OTHER_SOURCE};
@@ -63,25 +63,12 @@ appId: com.pimkart.app
 - assertVisible:
     id: "sourcing-add"
 
-# 3. Someone else's supplier opens read-only: no save, no material button.
-- scrollUntilVisible:
-    element:
-      text: ${OTHER_SOURCE}
-    centerElement: true
-- tapOn: ${OTHER_SOURCE}
-- assertVisible:
-    id: "source-readonly"
-- assertVisible:
-    id: "source-call"
-- assertNotVisible:
-    id: "source-save"
-- assertNotVisible:
-    id: "offering-add-toggle"
-- back
-- scrollUntilVisible:
-    element:
-      id: "sourcing-add"
-    direction: UP
+# 3. Someone else's supplier stays out of the list: a source admin sees only
+# their own, a super admin sees everyone's.
+- extendedWaitUntil:
+    notVisible: "Loading.*"
+    timeout: 15000
+- assertNotVisible: ${OTHER_SOURCE}
 
 # 4. Add a supplier, filling latitude and longitude from the phone's location.
 - tapOn:
@@ -98,6 +85,28 @@ appId: com.pimkart.app
     id: "source-phone"
 - inputText: "0000000002"
 - hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "source-whatsapp-number"
+    centerElement: true
+- tapOn:
+    id: "source-whatsapp-number"
+- inputText: "0000000002"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "source-community-no"
+    centerElement: true
+- tapOn:
+    id: "source-community-no"
+- scrollUntilVisible:
+    element:
+      id: "step-save"
+    centerElement: true
+- tapOn:
+    id: "step-save"
+- assertVisible:
+    id: "source-address"
 - tapOn:
     id: "source-address"
 - inputText: "3 Test Lane"
@@ -145,10 +154,10 @@ appId: com.pimkart.app
     timeout: 20000
 - scrollUntilVisible:
     element:
-      id: "source-save"
+      id: "step-save"
     centerElement: true
 - tapOn:
-    id: "source-save"
+    id: "step-save"
 
 # The new supplier opens, editable, with Call and Map.
 - extendedWaitUntil:
@@ -161,14 +170,55 @@ appId: com.pimkart.app
     id: "source-readonly"
 - assertVisible:
     id: "source-maps"
+- assertVisible:
+    id: "source-code"
+    text: "SUP-.*"
 
-# 5. Log a material and a price.
+# 5. It opens on the shop photos: one for each view, from the camera.
+- runFlow:
+    file: take-photo.yaml
+    env:
+      BUTTON: "shop-photo-exterior"
+- runFlow:
+    file: take-photo.yaml
+    env:
+      BUTTON: "shop-photo-interior"
+- runFlow:
+    file: take-photo.yaml
+    env:
+      BUTTON: "shop-photo-surroundings"
+
+# 6. Tick a category, then log a product and its price under it.
 - scrollUntilVisible:
     element:
-      id: "offering-add-toggle"
+      id: "step-categories"
+    direction: UP
+- tapOn:
+    id: "step-categories"
+- scrollUntilVisible:
+    element:
+      id: "source-category-mens_wear"
     centerElement: true
 - tapOn:
-    id: "offering-add-toggle"
+    id: "source-category-mens_wear"
+- scrollUntilVisible:
+    element:
+      id: "source-fabric-cotton"
+    centerElement: true
+- tapOn:
+    id: "source-fabric-cotton"
+- scrollUntilVisible:
+    element:
+      id: "step-save"
+    centerElement: true
+- tapOn:
+    id: "step-save"
+- scrollUntilVisible:
+    element:
+      id: "offering-add-mens_wear"
+    centerElement: true
+- tapOn:
+    id: "offering-add-mens_wear"
 - scrollUntilVisible:
     element:
       id: "offering-name"
@@ -179,12 +229,10 @@ appId: com.pimkart.app
 - hideKeyboard
 - scrollUntilVisible:
     element:
-      id: "offering-category"
+      id: "offering-type-mens_shirts"
     centerElement: true
 - tapOn:
-    id: "offering-category"
-- inputText: "Textiles"
-- hideKeyboard
+    id: "offering-type-mens_shirts"
 - scrollUntilVisible:
     element:
       id: "offering-unit"
@@ -234,51 +282,79 @@ appId: com.pimkart.app
     id: "offering-price"
     text: ".*₹1,180.50.*"
 
-# 6. The checklist says what is missing; the selfie waits until the rest is in.
+# 7. The checklist on the last step says what is missing; the visitor's photo
+# waits until the rest is in.
+- scrollUntilVisible:
+    element:
+      id: "step-submit"
+    direction: UP
+- tapOn:
+    id: "step-submit"
 - scrollUntilVisible:
     element:
       id: "source-checklist"
     centerElement: true
-- assertVisible: ".*Take 2 more photos of the shop.*"
+- assertNotVisible: ".*shop exterior photo.*"
 - assertVisible: ".*Take a photo of ${MATERIAL}.*"
+- scrollUntilVisible:
+    element:
+      id: "step-visitor"
+    direction: UP
+- tapOn:
+    id: "step-visitor"
+- scrollUntilVisible:
+    element:
+      id: "selfie-photo"
+    centerElement: true
 - assertVisible:
     id: "selfie-photo"
     enabled: false
-
-# 7. Two shop photos and one of the material, each from the camera.
-- runFlow:
-    file: take-photo.yaml
-    env:
-      BUTTON: "shop-photo"
-- runFlow:
-    file: take-photo.yaml
-    env:
-      BUTTON: "shop-photo"
 - scrollUntilVisible:
     element:
-      text: "Take shop photo .2 of 3."
+      id: "step-categories"
     direction: UP
+- tapOn:
+    id: "step-categories"
 - runFlow:
     file: take-photo.yaml
     env:
       BUTTON: "offering-photo"
-- scrollUntilVisible:
-    element:
-      text: "Take another photo"
-    direction: UP
-- scrollUntilVisible:
-    element:
-      id: "source-checklist"
-    centerElement: true
-- assertVisible: ".*Take your own photo at the shop to submit.*"
-- assertNotVisible: ".*more photo.*of the shop.*"
-- assertNotVisible: ".*Take a photo of ${MATERIAL}.*"
 
-# 8. The source admin's own photo, then submit.
+# 8. Notes, then the source admin's own photo, then submit.
+- scrollUntilVisible:
+    element:
+      id: "step-notes"
+    direction: UP
+- tapOn:
+    id: "step-notes"
+- scrollUntilVisible:
+    element:
+      id: "source-notes"
+    centerElement: true
+- tapOn:
+    id: "source-notes"
+- inputText: "Wants advance payment"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "step-save"
+    centerElement: true
+- tapOn:
+    id: "step-save"
+- extendedWaitUntil:
+    visible:
+      id: "selfie-photo"
+    timeout: 15000
 - runFlow:
     file: take-photo.yaml
     env:
       BUTTON: "selfie-photo"
+- scrollUntilVisible:
+    element:
+      id: "step-submit"
+    direction: UP
+- tapOn:
+    id: "step-submit"
 - scrollUntilVisible:
     element:
       id: "source-submit"
@@ -302,7 +378,7 @@ appId: com.pimkart.app
     direction: UP
 - assertVisible: "Waiting for review"
 - assertNotVisible:
-    id: "source-save"
+    id: "step-save"
 
 # 9. Not in Compare prices until a super admin approves it.
 - back

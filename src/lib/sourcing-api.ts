@@ -5,9 +5,13 @@ import type {
   CreateSourceInput,
   CreateSourceOfferingInput,
   SourceCatalogLink,
+  SourceCategoryCounts,
+  SourceCategoryFilter,
   SourceDetail,
+  SourceFileKind,
   SourceMediaKind,
   SourceListItem,
+  SourceShopView,
   UpdateSourceInput,
   UpdateSourceOfferingInput,
 } from "@geekbase-labs/shared-types";
@@ -17,6 +21,7 @@ import { apiFetch } from "./api-client";
 export type SourceFilters = {
   search?: string;
   product?: string;
+  category?: SourceCategoryFilter;
   state?: string;
   status?: string;
   minQuality?: number;
@@ -34,6 +39,7 @@ export type SourceListResult = {
   pageSize: number;
   total: number;
   totalPages: number;
+  categoryCounts: SourceCategoryCounts;
 };
 
 function queryString(values: Record<string, string | number | undefined>): string {
@@ -100,6 +106,7 @@ export type PickedPhoto = { uri: string; mimeType?: string | undefined; fileName
 // Where and when the camera took it, and what it shows.
 export type PhotoProof = {
   kind: SourceMediaKind;
+  shopView?: SourceShopView;
   offeringId?: string;
   latitude: number;
   longitude: number;
@@ -110,6 +117,7 @@ export async function uploadSourcePhoto(sourceId: string, photo: PickedPhoto, pr
   const form = new FormData();
   form.append("file", filePart(photo.uri, photo.fileName ?? "photo.jpg", photo.mimeType ?? "image/jpeg"));
   form.append("kind", proof.kind);
+  if (proof.shopView) form.append("shopView", proof.shopView);
   if (proof.offeringId) form.append("offeringId", proof.offeringId);
   form.append("latitude", String(proof.latitude));
   form.append("longitude", String(proof.longitude));
@@ -125,8 +133,9 @@ export async function submitSource(id: string): Promise<SourceDetail> {
 
 export type PickedCatalog = { uri: string; name: string; mimeType: string };
 
-export async function uploadSourceCatalog(sourceId: string, file: PickedCatalog): Promise<SourceDetail> {
+export async function uploadSourceCatalog(sourceId: string, file: PickedCatalog, kind: SourceFileKind): Promise<SourceDetail> {
   const form = new FormData();
+  form.append("kind", kind);
   form.append("file", filePart(file.uri, file.name, file.mimeType));
   return (await apiFetch<SourceAnswer>(`/api/sourcing/sources/${sourceId}/catalogs`, { method: "POST", body: form })).source;
 }

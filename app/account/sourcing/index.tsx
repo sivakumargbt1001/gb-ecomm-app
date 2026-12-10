@@ -2,7 +2,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Link, Stack, router } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Linking, Pressable, Text, TextInput, View } from "react-native";
-import type { SourceListItem } from "@geekbase-labs/shared-types";
+import { SOURCE_CATEGORIES, SOURCE_CATEGORY_LABEL, type SourceCategory, type SourceListItem } from "@geekbase-labs/shared-types";
 
 import { SignInRequired } from "../../../src/components/account/sign-in-required";
 import { Button, Chip, Stars } from "../../../src/components/sourcing/ui";
@@ -46,6 +46,7 @@ function Sourcing() {
 function SourceList() {
   const [search, setSearch] = useState("");
   const [product, setProduct] = useState("");
+  const [category, setCategory] = useState<SourceCategory | null>(null);
   const [sort, setSort] = useState<NonNullable<SourceFilters["sort"]>>("recent");
   const [applied, setApplied] = useState({ search: "", product: "" });
   const [pageSize, setPageSize] = useState(PAGE);
@@ -54,6 +55,7 @@ function SourceList() {
   const filters: SourceFilters = {
     ...(applied.search ? { search: applied.search } : {}),
     ...(applied.product ? { product: applied.product } : {}),
+    ...(category ? { category } : {}),
     ...(geo.position ? { lat: geo.position.lat, lng: geo.position.lng } : {}),
     sort,
     pageSize,
@@ -91,7 +93,7 @@ function SourceList() {
         onChangeText={setSearch}
         onSubmitEditing={() => setApplied({ search: search.trim(), product: product.trim() })}
         returnKeyType="search"
-        placeholder="Name, owner, city or phone"
+        placeholder="Name, supplier ID, owner, city or phone"
         placeholderTextColor="#a3a3a3"
         className="rounded-lg border border-neutral-300 bg-white px-4 py-3 text-base"
       />
@@ -102,10 +104,22 @@ function SourceList() {
         onChangeText={setProduct}
         onSubmitEditing={() => setApplied({ search: search.trim(), product: product.trim() })}
         returnKeyType="search"
-        placeholder="Product or category"
+        placeholder="Product"
         placeholderTextColor="#a3a3a3"
         className="rounded-lg border border-neutral-300 bg-white px-4 py-3 text-base"
       />
+      <View className="flex-row flex-wrap gap-2">
+        {SOURCE_CATEGORIES.map((key) => (
+          <Chip
+            key={key}
+            testID={`sourcing-category-${key}`}
+            label={`${SOURCE_CATEGORY_LABEL[key]} (${data?.categoryCounts[key] ?? 0})`}
+            selected={category === key}
+            onPress={() => setCategory(category === key ? null : key)}
+          />
+        ))}
+      </View>
+      <Text className="text-sm text-neutral-700">Sort by</Text>
       <View className="flex-row flex-wrap gap-2">
         {SORTS.map((option) => (
           <Chip key={option.value} testID={`sourcing-sort-${option.value}`} label={option.label} selected={sort === option.value} onPress={() => void pickSort(option.value)} />
@@ -142,10 +156,14 @@ function SourceCard({ source }: { source: SourceListItem }) {
             <Text className="flex-1 text-base font-semibold text-neutral-900">{source.name}</Text>
             <Text className="text-xs text-neutral-500">{STATUS_LABEL[source.status]}</Text>
           </View>
+          <Text className="text-xs font-semibold text-neutral-500">{source.code}</Text>
           <Text className="text-sm text-neutral-600">
             {source.ownerName} · {source.city}, {source.state}
             {source.distanceKm !== null ? ` · ${source.distanceKm} km` : ""}
           </Text>
+          {source.categories.length > 0 ? (
+            <Text className="text-xs text-neutral-500">{source.categories.map((key) => SOURCE_CATEGORY_LABEL[key]).join(", ")}</Text>
+          ) : null}
           {source.offerings.slice(0, 3).map((offering) => (
             <Text key={offering.id} className="text-sm text-neutral-800">
               {offering.productName}
