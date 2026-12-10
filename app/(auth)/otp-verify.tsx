@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { OtpChannel } from "@geekbase-labs/shared-types";
 
 import { AuthShell } from "../../src/components/auth/auth-shell";
@@ -21,7 +21,7 @@ import {
   tickOtpTimerState,
   type OtpTimerState,
 } from "../../src/lib/otp-timer";
-import { mergeGuestCart } from "../../src/lib/cart-api";
+import { mergeGuestCartAndRefresh } from "../../src/lib/use-cart";
 
 const CHANNEL_LABEL: Record<OtpChannel, string> = {
   whatsapp: "WhatsApp",
@@ -43,6 +43,7 @@ export default function OtpVerifyScreen() {
   // WhatsApp is tried first; a shopper it does not reach switches to SMS from
   // here, and every later resend goes to wherever the code last went.
   const [channel, setChannel] = useState<OtpChannel>(initialChannel);
+  const queryClient = useQueryClient();
   const setUser = useAuthStore((state) => state.setUser);
   const setPendingPhone = usePendingPhone((state) => state.setPending);
   const phoneOtpRequired = usePhoneOtpRequired();
@@ -63,7 +64,7 @@ export default function OtpVerifyScreen() {
       await saveTokens(tokens);
       setAuthToken(tokens.accessToken);
       setUser(user);
-      mergeGuestCart().catch(() => {});
+      void mergeGuestCartAndRefresh(queryClient);
       router.replace(routeAfterLogin(user, phoneOtpRequired));
     },
     // The sign-in screen asks for the email instead, then verifies the number

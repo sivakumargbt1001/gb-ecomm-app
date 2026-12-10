@@ -1,11 +1,12 @@
 import type { AddCartItemInput, Cart } from "@geekbase-labs/shared-types";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { AppState } from "react-native";
 
 import {
   addCartItem,
   getCart,
+  mergeGuestCart,
   removeCartItem,
   updateCartItem,
 } from "./cart-api";
@@ -23,6 +24,14 @@ export function isStaleCartError(error: unknown): boolean {
 
 export const STALE_CART_MESSAGE =
   "Your bag changed since this page loaded, perhaps in another tab or on another device. We've refreshed it, so please check it before paying.";
+
+// Moves what a guest picked into the account they just signed in to. The bag
+// can be read before that finishes, so it is read again after. Never rejects:
+// a failed merge must not stop the sign-in.
+export async function mergeGuestCartAndRefresh(queryClient: QueryClient): Promise<void> {
+  await mergeGuestCart().catch(() => {});
+  await queryClient.invalidateQueries({ queryKey: CART_KEY });
+}
 
 export function useCart() {
   const queryClient = useQueryClient();

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { AuthShell } from "../../src/components/auth/auth-shell";
 import { resendAdminLoginCode, verifyAdminLoginCode } from "../../src/lib/auth-api";
@@ -17,7 +17,7 @@ import {
   tickOtpTimerState,
   type OtpTimerState,
 } from "../../src/lib/otp-timer";
-import { mergeGuestCart } from "../../src/lib/cart-api";
+import { mergeGuestCartAndRefresh } from "../../src/lib/use-cart";
 
 // The backend keeps an admin sign-in code for ten minutes.
 const ADMIN_CODE_EXPIRY_SECONDS = 600;
@@ -27,6 +27,7 @@ const newTimer = () => createOtpTimerState({ expirySeconds: ADMIN_CODE_EXPIRY_SE
 // went to the account's email. Only that code opens a session.
 export default function AdminCodeScreen() {
   const { challengeId, email } = useLocalSearchParams<{ challengeId: string; email: string }>();
+  const queryClient = useQueryClient();
   const setUser = useAuthStore((state) => state.setUser);
   const [code, setCode] = useState("");
   const [timer, setTimer] = useState<OtpTimerState>(newTimer);
@@ -45,7 +46,7 @@ export default function AdminCodeScreen() {
       setAuthToken(tokens.accessToken);
       const { user, unproven } = await settlePendingPhone(signedIn);
       setUser(user);
-      mergeGuestCart().catch(() => {});
+      void mergeGuestCartAndRefresh(queryClient);
       router.replace("/(tabs)");
       if (unproven) router.push("/account/profile");
     },

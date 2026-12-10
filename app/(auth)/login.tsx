@@ -3,7 +3,7 @@ import { Pressable, Text, TextInput, View } from "react-native";
 import { Link, router } from "expo-router";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   LoginEmailSchema,
   RequestOtpSchema,
@@ -28,10 +28,11 @@ import { usePhoneOtpRequired } from "../../src/lib/site-theme-context";
 import { settlePendingPhone, usePendingPhone } from "../../src/lib/pending-phone";
 import { needsProfileSetup, routeAfterLogin } from "../../src/lib/profile-setup";
 import { saveTokens } from "../../src/lib/token-storage";
-import { mergeGuestCart } from "../../src/lib/cart-api";
+import { mergeGuestCartAndRefresh } from "../../src/lib/use-cart";
 import { PhoneField } from "../../src/components/ui/phone-field";
 
 export default function LoginScreen() {
+  const queryClient = useQueryClient();
   const setUser = useAuthStore((state) => state.setUser);
   const phoneOtpRequired = usePhoneOtpRequired();
   // Mobile first: an OTP asks nothing of the shopper but the phone in hand.
@@ -73,7 +74,7 @@ export default function LoginScreen() {
       setAuthToken(tokens.accessToken);
       const { user, unproven } = await settlePendingPhone(signedIn);
       setUser(user);
-      mergeGuestCart().catch(() => {});
+      void mergeGuestCartAndRefresh(queryClient);
       router.replace(routeAfterLogin(user, phoneOtpRequired));
       if (unproven && !needsProfileSetup(user, phoneOtpRequired)) router.push("/account/profile");
     },

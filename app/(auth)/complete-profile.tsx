@@ -38,14 +38,15 @@ export default function CompleteProfileScreen() {
   const [step, setStep] = useState<Step>("details");
   const [name, setName] = useState(user?.name ?? "");
   const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
+  // Null until edited, so the box shows the number already on the account.
+  const [editedPhone, setEditedPhone] = useState<string | null>(null);
   const [code, setCode] = useState("");
   const [channel, setChannel] = useState<OtpChannel>("whatsapp");
   const [invalid, setInvalid] = useState<string | null>(null);
 
   const needPhone = !user?.phone || !user?.phoneVerified;
   // A number saved earlier without a code is proven rather than retyped.
-  const phoneToVerify = phone || user?.phone || "";
+  const phoneToVerify = editedPhone ?? user?.phone ?? "";
 
   const finish = (updated: User) => {
     setUser(updated);
@@ -248,9 +249,9 @@ export default function CompleteProfileScreen() {
         <View className="gap-1">
           <Text className="text-sm font-medium text-gray-800">Mobile number</Text>
           <PhoneField
-            value={phone}
+            value={phoneToVerify}
             onChange={(next) => {
-              setPhone(next);
+              setEditedPhone(next);
               setInvalid(null);
             }}
             testID="complete-phone"
