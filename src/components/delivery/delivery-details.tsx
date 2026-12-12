@@ -10,7 +10,7 @@ import { useSiteTheme } from "../../lib/site-theme-context";
 // The product screen's answer to "when would I get this?": the chosen
 // pincode and the date its quote promises. The picker that changes the
 // pincode lives on the Home tab, so changing it goes there and opens it.
-export function DeliveryDetails() {
+export function DeliveryDetails({ dispatchDelayDays = 0 }: { dispatchDelayDays?: number }) {
   const router = useRouter();
   const theme = useSiteTheme();
   const pincode = useDeliveryStore((s) => s.pincode);
@@ -58,10 +58,10 @@ export function DeliveryDetails() {
           <Ionicons name="car-outline" size={16} color="#737373" />
           {quote.serviceable ? (
             <Text className="text-sm text-neutral-800">
-              {quoteArrivalDate(quote) ? (
+              {quoteArrivalDate(quote, new Date(), dispatchDelayDays) ? (
                 <>
                   Delivery by{" "}
-                  <Text className="font-semibold">{quoteArrivalDate(quote)}</Text>
+                  <Text className="font-semibold">{quoteArrivalDate(quote, new Date(), dispatchDelayDays)}</Text>
                 </>
               ) : (
                 `Delivers to ${pincode}`

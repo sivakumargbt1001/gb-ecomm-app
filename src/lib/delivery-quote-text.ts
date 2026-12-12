@@ -20,9 +20,14 @@ export function quoteEstimateLabel(quote: Pick<DeliveryQuote, "estimatedDays">):
   return `Delivery in ${days} days`;
 }
 
+// `dispatchDelayDays` is the product's own late start (made-to-order items):
+// a 7-day delivery that starts 2 days from now is promised in 9.
 export function quoteArrivalDate(
   quote: Pick<DeliveryQuote, "estimatedDays">,
   now = new Date(),
+  dispatchDelayDays = 0,
 ): string | null {
-  return quote.estimatedDays === null ? null : deliveryDateLabel(quote.estimatedDays, now);
+  return quote.estimatedDays === null
+    ? null
+    : deliveryDateLabel(quote.estimatedDays + dispatchDelayDays, now);
 }

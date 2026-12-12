@@ -33,6 +33,22 @@ describe("quotePlaceLabel", () => {
   });
 });
 
+describe("quoteArrivalDate with a delayed start", () => {
+  const now = new Date(2026, 8, 10, 12);
+
+  it("adds the product's delay to the courier's days", () => {
+    expect(quoteArrivalDate(quote({ estimatedDays: 7 }), now, 2)).toBe(
+      quoteArrivalDate(quote({ estimatedDays: 9 }), now),
+    );
+  });
+
+  it("starts today when there is no delay", () => {
+    expect(quoteArrivalDate(quote({ estimatedDays: 7 }), now)).toBe(
+      quoteArrivalDate(quote({ estimatedDays: 7 }), now, 0),
+    );
+  });
+});
+
 describe("quoteEstimateLabel", () => {
   it("words the estimate in days", () => {
     expect(quoteEstimateLabel(quote({ estimatedDays: 0 }))).toBe("Same-day delivery");
