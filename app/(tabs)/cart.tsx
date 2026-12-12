@@ -9,7 +9,7 @@ import { EmptyStateSuggestions } from "../../src/components/catalog/empty-state-
 import { ProductRecommendations } from "../../src/components/catalog/product-recommendations";
 import { useCart } from "../../src/lib/use-cart";
 import { formatPaise } from "../../src/lib/catalog-api";
-import { deliveryDateLabel } from "../../src/lib/delivery-date";
+import { deliveryDateLabel, slowestDispatchDelay } from "../../src/lib/delivery-date";
 import { priceBag, useDeliveryFeeRule } from "../../src/lib/delivery-fee";
 import { useDeliveryStore } from "../../src/lib/delivery-store";
 import { useOrdersOpen, useSiteTheme } from "../../src/lib/site-theme-context";
@@ -207,7 +207,7 @@ export default function CartScreen() {
   );
   const deliveryBy =
     quote?.serviceable && quote.estimatedDays !== null
-      ? deliveryDateLabel(quote.estimatedDays)
+      ? deliveryDateLabel(quote.estimatedDays + slowestDispatchDelay(cart.items))
       : null;
   const firstItem = cart.items[0];
 

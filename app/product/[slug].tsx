@@ -21,6 +21,7 @@ import { OptionField } from "../../src/components/catalog/option-field";
 import { ProductGallery } from "../../src/components/catalog/product-gallery";
 import { VariantPicker } from "../../src/components/catalog/variant-picker";
 import { ProductRecommendations } from "../../src/components/catalog/product-recommendations";
+import { ProductFeatures } from "../../src/components/catalog/product-features";
 import { ProductSpecs } from "../../src/components/catalog/product-specs";
 import { SoldByCard } from "../../src/components/catalog/sold-by-card";
 import { DeliveryDetails } from "../../src/components/delivery/delivery-details";
@@ -435,7 +436,9 @@ export default function ProductDetailScreen() {
             ))}
           </View>
 
-          <DeliveryDetails />
+          <DeliveryDetails dispatchDelayDays={product.dispatchDelayDays ?? 0} />
+
+          <ProductFeatures product={product} />
 
           {product.description ? (
             <View
