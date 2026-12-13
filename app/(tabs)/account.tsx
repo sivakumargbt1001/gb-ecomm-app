@@ -10,6 +10,7 @@ import { setAuthToken } from "../../src/lib/api-client";
 import { clearTokens, loadTokens } from "../../src/lib/token-storage";
 import { detachPushDevice } from "../../src/lib/push-registration";
 import { ReferralCard } from "../../src/components/account/referral-card";
+import { RewardsCard } from "../../src/components/account/rewards-card";
 import { formatPhone } from "@geekbase-labs/shared-types";
 import { canUseSourcingFor } from "../../src/lib/sourcing";
 import { fetchSiteSettings } from "../../src/lib/site-settings-api";
@@ -24,7 +25,7 @@ type IconName = keyof typeof Ionicons.glyphMap;
 const SECTIONS: { label: string; hint: string; href: Href; testID: string; icon: IconName }[] = [
   {
     label: "Profile",
-    hint: "Your name, email and mobile number",
+    hint: "Your details, dates and fit",
     href: "/account/profile",
     testID: "account-profile",
     icon: "person-outline",
@@ -156,6 +157,9 @@ export default function AccountScreen() {
           ) : null}
         </View>
       </View>
+
+      {/* Rewards lead the tab, highlighted on the brand colour. */}
+      <RewardsCard />
 
       <View className="overflow-hidden rounded-2xl border border-neutral-100 bg-white shadow-sm">
         {(canUseSourcingFor(user) ? [SOURCING_SECTION, ...SECTIONS] : SECTIONS).map((section, index) => (

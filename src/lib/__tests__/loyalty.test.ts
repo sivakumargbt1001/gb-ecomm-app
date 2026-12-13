@@ -1,4 +1,5 @@
 import {
+  belowMinimumText,
   checkoutRedeemPoints,
   redeemedValueInPaise,
   usablePoints,
@@ -7,7 +8,7 @@ import {
 
 describe("usablePoints", () => {
   it("is the merchant's cap on the order when the balance is bigger", () => {
-    // 10% of ₹1,000 is ₹100 — 100 points.
+    // 10% of ₹1,000 is ₹100 — 200 points at ₹0.50 each.
     expect(
       usablePoints({
         balance: 500,
@@ -15,7 +16,7 @@ describe("usablePoints", () => {
         subtotalInPaise: 100000,
         payableInPaise: 100000,
       }),
-    ).toBe(100);
+    ).toBe(200);
   });
 
   it("is the balance when that is smaller than the cap", () => {
@@ -37,7 +38,7 @@ describe("usablePoints", () => {
         subtotalInPaise: 100000,
         payableInPaise: 5000,
       }),
-    ).toBe(50);
+    ).toBe(100);
   });
 
   it("is zero while the programme is switched off", () => {
@@ -53,8 +54,29 @@ describe("usablePoints", () => {
 });
 
 describe("redeemedValueInPaise", () => {
-  it("values a point at one rupee", () => {
-    expect(redeemedValueInPaise(50)).toBe(5000);
+  it("values a point at fifty paise", () => {
+    expect(redeemedValueInPaise(100)).toBe(5000);
+  });
+});
+
+describe("the minimum to redeem", () => {
+  const order = { maxRedemptionPercent: 50, subtotalInPaise: 100000, payableInPaise: 100000 };
+
+  it("allows nothing below the minimum, and everything from it", () => {
+    expect(usablePoints({ ...order, balance: 99, minRedeemPoints: 100 })).toBe(0);
+    expect(usablePoints({ ...order, balance: 100, minRedeemPoints: 100 })).toBe(100);
+  });
+
+  it("withholds applied points while the balance is below it", () => {
+    expect(
+      checkoutRedeemPoints({ ...order, points: 50, balance: 99, minRedeemPoints: 100 }),
+    ).toBeUndefined();
+  });
+
+  it("says how far off the balance is, and nothing once it is reached", () => {
+    expect(belowMinimumText(40, 100)).toBe("You have 40 points. You can use them once you have 100.");
+    expect(belowMinimumText(100, 100)).toBeNull();
+    expect(belowMinimumText(0, 100)).toBeNull();
   });
 });
 

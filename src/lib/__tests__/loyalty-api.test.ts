@@ -1,5 +1,5 @@
 import { apiFetch } from "../api-client";
-import { getLoyaltyBalance } from "../loyalty-api";
+import { getLoyaltyBalance, getRewards } from "../loyalty-api";
 
 jest.mock("../api-client");
 
@@ -27,5 +27,13 @@ describe("loyalty-api", () => {
     mockApiFetch.mockRejectedValue(new Error("API request failed: 401"));
 
     await expect(getLoyaltyBalance()).rejects.toThrow("401");
+  });
+
+  it("getRewards unwraps the rewards", async () => {
+    const rewards = { balance: 10, pointValueInPaise: 50 };
+    mockApiFetch.mockResolvedValue({ rewards });
+
+    expect(await getRewards()).toEqual(rewards);
+    expect(mockApiFetch).toHaveBeenCalledWith("/api/loyalty/me/rewards");
   });
 });

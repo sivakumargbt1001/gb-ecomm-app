@@ -28,7 +28,9 @@ const API_BASE_URL = process.env.API_BASE_URL ?? "http://127.0.0.1:8787";
 const ADMIN_USER_ID = "00000000-0000-4000-8000-0000000000ad";
 
 const PRICE_IN_PAISE = 100000;
-// 10% of ₹1,000 earns 100 points; 5% of ₹1,000 caps the next order at 50.
+// A point is worth ₹0.50: 10% of ₹1,000 earns 200 points; 5% of ₹1,000 caps
+// the next order at ₹50, which is 100 points.
+const POINT_VALUE_IN_PAISE = 50;
 const EARN_RATE_PERCENT = 10;
 const MAX_REDEMPTION_PERCENT = 5;
 
@@ -101,7 +103,7 @@ function readSeedFile() {
 // Every run seeds a product, so every run has to take it away again — this is
 // the mess the web suite's leftover categories became (see 7.3's follow-up).
 if (process.argv.includes("--reset")) {
-  await setLoyaltySettings({ earnRatePercent: 0, maxRedemptionPercent: 0 });
+  await setLoyaltySettings({ earnRatePercent: 0, maxRedemptionPercent: 0, minRedeemPoints: 100 });
   const seeded = readSeedFile();
   for (const [pathname, id] of [
     ["/api/catalog/admin/products", seeded.LOYALTY_PRODUCT_ID],
@@ -151,6 +153,8 @@ const password = "SuperPassword123!";
 const settings = await setLoyaltySettings({
   earnRatePercent: EARN_RATE_PERCENT,
   maxRedemptionPercent: MAX_REDEMPTION_PERCENT,
+  // Every point is spendable here; the minimum has its own tests.
+  minRedeemPoints: 0,
 });
 
 const { category } = await req("POST", "/api/catalog/admin/categories", {
@@ -212,7 +216,7 @@ for (const status of ["shipped", "delivered"]) {
 }
 
 const { balance } = await req("GET", "/api/loyalty/me", { token: shopperToken });
-const expected = Math.round((PRICE_IN_PAISE * EARN_RATE_PERCENT) / 100 / 100);
+const expected = Math.round((PRICE_IN_PAISE * EARN_RATE_PERCENT) / 100 / POINT_VALUE_IN_PAISE);
 if (balance.balance !== expected) {
   throw new Error(
     `expected ${expected} points after delivery, got ${balance.balance}`,
@@ -224,7 +228,7 @@ if (balance.balance !== expected) {
 // merchant never agreed to, so assert it here, past the UI, on the same cart
 // the flow is about to build — then empty the cart again.
 const cap = Math.round(
-  (PRICE_IN_PAISE * MAX_REDEMPTION_PERCENT) / 100 / 100,
+  (PRICE_IN_PAISE * MAX_REDEMPTION_PERCENT) / 100 / POINT_VALUE_IN_PAISE,
 );
 const { cart } = await req("POST", "/api/cart/items", {
   token: shopperToken,

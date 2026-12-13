@@ -30,7 +30,7 @@ export function ReferralCard() {
       <Text className="text-lg font-extrabold text-[#0b1f5c]">Invite a friend</Text>
       <Text testID="referral-reward" className="text-sm leading-5 text-neutral-600">
         Your friend gets a discount on their first order, and you get{" "}
-        {summary.referrerRewardPoints} points once they&apos;ve paid for it.
+        {`${summary.referrerRewardPoints} points once they've paid for it.`}
       </Text>
 
       {summary.shareUrl ? (

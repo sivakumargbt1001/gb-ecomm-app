@@ -4,7 +4,7 @@
 # credited when an order is *delivered*, which needs an admin, and the order
 # before it needs a real payment. So `scripts/seed-loyalty.mjs` builds the
 # shopper this flow signs in as — 10% earn / 5% cap, one delivered ₹1,000
-# order, 100 points — and this flow covers what the app itself owns: showing
+# order, 200 points at ₹0.50 each — and this flow covers what the app itself owns: showing
 # the balance, offering only what the merchant's cap allows, refusing more, and
 # taking the redeemed points off the amount it offers to charge.
 #
@@ -153,11 +153,11 @@ appId: com.pimkart.app
     id: "loyalty-field"
 - assertVisible:
     id: "loyalty-balance"
-    text: "100 available"
-# 5% of ₹1,000 — 50 points, not the 100 they hold.
+    text: "200 available"
+# 5% of ₹1,000 — ₹50, which is 100 points, not the 200 they hold.
 - assertVisible:
     id: "loyalty-usable"
-    text: "Up to 50 points \\(₹50.00\\) on this order"
+    text: "Up to 100 points \\(₹50.00\\) on this order"
 - assertNotVisible:
     id: "checkout-points"
 
@@ -165,7 +165,7 @@ appId: com.pimkart.app
 #    the server refuses it too is asserted by the seed script, past the UI.)
 - tapOn:
     id: "loyalty-points"
-- inputText: "51"
+- inputText: "101"
 - hideKeyboard
 - tapOn:
     id: "loyalty-apply"
@@ -175,7 +175,7 @@ appId: com.pimkart.app
     direction: DOWN
 - assertVisible:
     id: "loyalty-error"
-    text: "You can use at most 50 points on this order"
+    text: "You can use at most 100 points on this order"
 - assertNotVisible:
     id: "checkout-points"
 - scrollUntilVisible:
@@ -186,7 +186,7 @@ appId: com.pimkart.app
     id: "checkout-total"
     text: "₹1,000.00"
 
-# 9. 50 points take ₹50 off — the summary, the total and the pay button all
+# 9. 100 points take ₹50 off — the summary, the total and the pay button all
 #    agree.
 - tapOn:
     id: "loyalty-points"
@@ -198,7 +198,7 @@ appId: com.pimkart.app
 - tapOn:
     id: "loyalty-points"
 - eraseText
-- inputText: "50"
+- inputText: "100"
 - hideKeyboard
 - tapOn:
     id: "loyalty-apply"

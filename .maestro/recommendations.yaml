@@ -1,4 +1,4 @@
-# Phase 11.5 — "Customers also bought" on the mobile product screen (Maestro)
+# Phase 11.5 — "You may also like" on the mobile product screen (Maestro)
 #
 # The row is built from other shoppers' paid orders, which the app cannot create:
 # `scripts/seed-recommendations.mjs` places those orders over the API, asserts the
@@ -56,7 +56,7 @@ appId: com.pimkart.app
     element:
       id: "product-recommendations"
     direction: DOWN
-- assertVisible: "Customers also bought"
+- assertVisible: "You may also like"
 
 # All three partners from the paid orders are offered.
 # The cards' names sit below the row's top edge; bring them on screen.
@@ -136,4 +136,4 @@ appId: com.pimkart.app
     direction: DOWN
 - assertNotVisible:
     id: "product-recommendations"
-- assertNotVisible: "Customers also bought"
+- assertNotVisible: "You may also like"

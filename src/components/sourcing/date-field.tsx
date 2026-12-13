@@ -20,6 +20,8 @@ export function DateField({
   value,
   onChange,
   minimumDate,
+  maximumDate,
+  initialDate,
   placeholder = "Pick a date",
   testID,
 }: {
@@ -27,12 +29,17 @@ export function DateField({
   value: string;
   onChange: (value: string) => void;
   minimumDate?: string;
+  maximumDate?: string;
+  // Where an empty picker opens: a date of birth should not open on today.
+  initialDate?: string;
   placeholder?: string;
   testID?: string;
 }) {
   const [showInline, setShowInline] = useState(false);
-  const initial = value ? fromIsoDate(value) : minimumDate ? fromIsoDate(minimumDate) : new Date();
+  const opensOn = value || initialDate || minimumDate;
+  const initial = opensOn ? fromIsoDate(opensOn) : new Date();
   const minimum = minimumDate ? fromIsoDate(minimumDate) : undefined;
+  const maximum = maximumDate ? fromIsoDate(maximumDate) : undefined;
 
   const picked = (event: DateTimePickerEvent, date?: Date) => {
     if (event.type === "set" && date) onChange(toIsoDate(date));
@@ -40,7 +47,7 @@ export function DateField({
 
   const open = () => {
     if (Platform.OS === "android") {
-      DateTimePickerAndroid.open({ value: initial, mode: "date", minimumDate: minimum, onChange: picked });
+      DateTimePickerAndroid.open({ value: initial, mode: "date", minimumDate: minimum, maximumDate: maximum, onChange: picked });
     } else {
       setShowInline((shown) => !shown);
     }
@@ -71,6 +78,7 @@ export function DateField({
           mode="date"
           display="inline"
           minimumDate={minimum}
+          maximumDate={maximum}
           onChange={(event, date) => {
             picked(event, date);
             setShowInline(false);

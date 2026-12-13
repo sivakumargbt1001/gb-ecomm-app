@@ -7,15 +7,15 @@ import { recommendationSection } from "../../lib/recommendations";
 
 export function ProductRecommendations({
   productId,
-  title = "Customers also bought",
+  title = "You may also like",
 }: {
   productId: string;
   // The bag calls the same ranking "Items you may have missed".
   title?: string;
 }) {
   const query = useQuery({
-    queryKey: ["recommendations", productId],
-    queryFn: () => fetchRecommendations(productId),
+    queryKey: ["recommendations", productId, 8],
+    queryFn: () => fetchRecommendations(productId, 8),
     enabled: Boolean(productId),
   });
 

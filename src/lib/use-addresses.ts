@@ -26,7 +26,11 @@ export function useAddressMutations() {
   const queryClient = useQueryClient();
   // The server decides which address is default (setting one clears the
   // others), so every write refetches rather than patching the cache.
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ADDRESSES_KEY });
+  // An address can complete the profile, so the rewards are read again too.
+  const refresh = () => {
+    void queryClient.invalidateQueries({ queryKey: ["loyalty"] });
+    return queryClient.invalidateQueries({ queryKey: ADDRESSES_KEY });
+  };
 
   const create = useMutation({
     mutationFn: (input: CreateAddressInput) => createAddress(input),

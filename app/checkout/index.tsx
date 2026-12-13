@@ -183,6 +183,7 @@ export default function CheckoutScreen() {
                       maxRedemptionPercent: balance.maxRedemptionPercent,
                       subtotalInPaise: cart.subtotalInPaise,
                       payableInPaise: applied.totalInPaise,
+                      minRedeemPoints: balance.minRedeemPoints ?? 0,
                     })
                   : undefined;
                 const result = await checkout({

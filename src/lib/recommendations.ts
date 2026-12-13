@@ -15,7 +15,7 @@ export function recommendationLimit(
 
 export type RecommendationSection = "hidden" | "list";
 
-// Whether the product screen shows a "Customers also bought" section at all.
+// Whether the product screen shows a "You may also like" section at all.
 // Pure because this repo still has no React renderer, so the decision is only
 // testable outside a component (same reason as `reviewInvitation`).
 //

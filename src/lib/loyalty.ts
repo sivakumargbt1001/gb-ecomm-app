@@ -11,6 +11,8 @@ export type OrderPointsContext = {
   // What is still owed once any coupon has come off — points cannot pay more
   // than that.
   payableInPaise: number;
+  // Below this balance nothing may be spent yet.
+  minRedeemPoints?: number;
 };
 
 // The most points this order will take. Pure, like the coupon and review
@@ -21,6 +23,7 @@ export function usablePoints(input: OrderPointsContext): number {
     subtotalInPaise: input.subtotalInPaise,
     maxRedemptionPercent: input.maxRedemptionPercent,
     balance: input.balance,
+    minRedeemPoints: input.minRedeemPoints ?? 0,
   });
   return Math.max(
     0,
@@ -29,6 +32,12 @@ export function usablePoints(input: OrderPointsContext): number {
       Math.floor(Math.max(0, input.payableInPaise) / POINT_VALUE_IN_PAISE),
     ),
   );
+}
+
+// A balance that is there but cannot be spent yet: say how far off it is.
+export function belowMinimumText(balance: number, minRedeemPoints: number): string | null {
+  if (balance <= 0 || balance >= minRedeemPoints) return null;
+  return `You have ${balance} points. You can use them once you have ${minRedeemPoints}.`;
 }
 
 export function redeemedValueInPaise(points: number): number {

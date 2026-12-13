@@ -90,6 +90,15 @@ export async function fetchProduct(slug: string): Promise<Product> {
   return data.product;
 }
 
+// The matching set picked for a product: only items a shopper can add as
+// they are (live, in stock, no required personalisation), in display order.
+export async function fetchMatchingProducts(slug: string): Promise<Product[]> {
+  const data = await apiFetch<{ items: Product[] }>(
+    `/api/catalog/products/${encodeURIComponent(slug)}/matching`,
+  );
+  return data.items;
+}
+
 export async function fetchProductOptionFields(
   slug: string,
 ): Promise<ProductOptionField[]> {

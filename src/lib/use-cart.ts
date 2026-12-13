@@ -11,7 +11,7 @@ import {
   updateCartItem,
 } from "./cart-api";
 
-const CART_KEY = ["cart"] as const;
+export const CART_KEY = ["cart"] as const;
 
 // The server refuses a bag this screen no longer matches: it was checked out
 // or changed in another tab, or on another device signed in to the account.

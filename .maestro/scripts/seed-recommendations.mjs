@@ -130,10 +130,8 @@ if (process.argv.includes("--reset")) {
   for (const id of (seeded.REC_PRODUCT_IDS ?? "").split(",").filter(Boolean)) {
     await req("DELETE", `/api/catalog/admin/products/${id}`, { token: adminToken });
   }
-  if (seeded.REC_CATEGORY_ID) {
-    await req("DELETE", `/api/catalog/admin/categories/${seeded.REC_CATEGORY_ID}`, {
-      token: adminToken,
-    });
+  for (const id of (seeded.REC_CATEGORY_ID ?? "").split(",").filter(Boolean)) {
+    await req("DELETE", `/api/catalog/admin/categories/${id}`, { token: adminToken });
   }
   console.log("Seeded recommendation products removed.");
   process.exit(0);
@@ -190,18 +188,28 @@ async function placeOrder(productIds, { capture = true, cancel = false } = {}) {
 
 const stamp = `${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
 
-const { category } = await req("POST", "/api/catalog/admin/categories", {
-  token: adminToken,
-  body: { name: `Maestro Rec ${stamp}`, slug: `maestro-rec-${stamp}` },
-});
+async function createCategory(suffix) {
+  const { category } = await req("POST", "/api/catalog/admin/categories", {
+    token: adminToken,
+    body: { name: `Maestro Rec ${suffix}${stamp}`, slug: `maestro-rec-${suffix}${stamp}` },
+  });
+  return category;
+}
 
-async function createProduct(key, { isActive = true } = {}) {
+const category = await createCategory("");
+// The unpaid-only and lonely products sit in categories of their own: the
+// "you may also like" top-up fills a short list from the same category, which
+// would otherwise put them on the seed's row and give the lonely one a row.
+const unpaidCategory = await createCategory("unpaid-");
+const lonelyCategory = await createCategory("lonely-");
+
+async function createProduct(key, { isActive = true, categoryId = category.id } = {}) {
   // Slugs are lowercase-and-hyphens only, so a camelCase key cannot go in raw.
   const slugKey = key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
   const { product } = await req("POST", "/api/catalog/admin/products", {
     token: adminToken,
     body: {
-      categoryId: category.id,
+      categoryId,
       name: NAMES[key],
       slug: `maestro-rec-${slugKey}-${stamp}`,
       priceInPaise: PRICE_IN_PAISE,
@@ -221,8 +229,8 @@ const once = await createProduct("once");
 // way to have one sitting in a paid order is to sell it first and discontinue it
 // afterwards — which is exactly the case the recommendation filter exists for.
 const inactive = await createProduct("inactive");
-const unpaidOnly = await createProduct("unpaidOnly");
-const lonely = await createProduct("lonely");
+const unpaidOnly = await createProduct("unpaidOnly", { categoryId: unpaidCategory.id });
+const lonely = await createProduct("lonely", { categoryId: lonelyCategory.id });
 
 // 3 paid orders: bulbs in all three, the shade in two, the dimmer in one. The
 // inactive product rides all three, which is what makes its absence meaningful.
@@ -296,7 +304,7 @@ writeFileSync(
     `REC_HIDDEN=${NAMES.inactive}`,
     `REC_UNPAID=${NAMES.unpaidOnly}`,
     `REC_LONELY_PRODUCT=${NAMES.lonely}`,
-    `REC_CATEGORY_ID=${category.id}`,
+    `REC_CATEGORY_ID=${[category.id, unpaidCategory.id, lonelyCategory.id].join(",")}`,
     `REC_PRODUCT_IDS=${productIds.join(",")}`,
     "",
   ].join("\n"),

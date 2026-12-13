@@ -3,6 +3,7 @@ import { Pressable, Text, TextInput, View } from "react-native";
 
 import { formatPaise } from "../../lib/catalog-api";
 import {
+  belowMinimumText,
   redeemedValueInPaise,
   usablePoints,
   validateRedeemDraft,
@@ -28,11 +29,22 @@ export function LoyaltyField({
   // offer — an empty points control is only noise in a checkout.
   if (!balance || balance.balance <= 0) return null;
 
+  // Below the store's minimum the points are shown, but cannot be spent yet.
+  const notYet = belowMinimumText(balance.balance, balance.minRedeemPoints ?? 0);
+  if (notYet) {
+    return (
+      <View testID="loyalty-below-minimum" className="rounded-lg border border-neutral-200 p-4">
+        <Text className="text-xs text-neutral-500">{notYet}</Text>
+      </View>
+    );
+  }
+
   const max = usablePoints({
     balance: balance.balance,
     maxRedemptionPercent: balance.maxRedemptionPercent,
     subtotalInPaise,
     payableInPaise,
+    minRedeemPoints: balance.minRedeemPoints ?? 0,
   });
 
   function submit() {

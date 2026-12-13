@@ -21,6 +21,7 @@ import { OptionField } from "../../src/components/catalog/option-field";
 import { ProductGallery } from "../../src/components/catalog/product-gallery";
 import { VariantPicker } from "../../src/components/catalog/variant-picker";
 import { ProductRecommendations } from "../../src/components/catalog/product-recommendations";
+import { MatchingSet } from "../../src/components/catalog/matching-set";
 import { ProductFeatures } from "../../src/components/catalog/product-features";
 import { ProductSpecs } from "../../src/components/catalog/product-specs";
 import { SoldByCard } from "../../src/components/catalog/sold-by-card";
@@ -426,6 +427,10 @@ export default function ProductDetailScreen() {
               {add.error.message}
             </Text>
           ) : null}
+
+          {/* Right under the buy box, as on the website: the product is still
+              added from its own button, these from this one. */}
+          <MatchingSet slug={product.slug} />
 
           <View testID="trust-strip" className="flex-row flex-wrap gap-x-5 gap-y-1">
             {[product.returnable !== false ? "7-day easy returns" : "No returns on this item", "Secure online payment"].map((item) => (

@@ -14,7 +14,8 @@ export function PointsSummary() {
   // Nothing to say for a guest, a failed read, or a store running the
   // programme switched off.
   if (!balance) return null;
-  if (balance.earnRatePercent === 0 && balance.maxRedemptionPercent === 0) {
+  // A shopper holding bonus points still sees them.
+  if (balance.earnRatePercent === 0 && balance.maxRedemptionPercent === 0 && balance.balance === 0) {
     return null;
   }
 
@@ -32,8 +33,13 @@ export function PointsSummary() {
         {balance.balance}
       </Text>
       <Text testID="points-value" className="text-xs text-neutral-500">
-        Worth {formatPaise(redeemedValueInPaise(balance.balance))} at checkout — you
-        earn {balance.earnRatePercent}% back on every delivered order.
+        Worth {formatPaise(redeemedValueInPaise(balance.balance))} at checkout
+        {balance.earnRatePercent > 0
+          ? ` — you earn ${balance.earnRatePercent}% back on every delivered order`
+          : ""}
+        .{(balance.minRedeemPoints ?? 0) > balance.balance
+          ? ` Usable once you have ${balance.minRedeemPoints}.`
+          : ""}
       </Text>
     </View>
   );
