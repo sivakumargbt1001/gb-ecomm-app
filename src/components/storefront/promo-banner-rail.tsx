@@ -38,7 +38,8 @@ export function PromoBannerRail() {
   const { data } = useQuery({
     queryKey: SITE_SETTINGS_QUERY_KEY,
     queryFn: fetchSiteSettings,
-    staleTime: 5 * 60 * 1000,
+    // Short, so coming back to the app picks up a banner the admin changed.
+    staleTime: 60 * 1000,
   });
   const banners = data?.promoBanners ?? [];
   const [visibleIds, setVisibleIds] = useState<Set<string>>(() => new Set());

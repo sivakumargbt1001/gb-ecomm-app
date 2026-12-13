@@ -3,7 +3,8 @@ import "../global.css";
 import { useEffect, useState } from "react";
 import { Stack, useRootNavigationState, useRouter, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { focusManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { AppState, Platform } from "react-native";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 
 import { AppUpdatePrompt } from "../src/components/app-update-prompt";
@@ -18,6 +19,15 @@ import { usePreferences } from "../src/lib/use-preferences";
 import { SiteThemeProvider, usePhoneOtpRequired } from "../src/lib/site-theme-context";
 import { loadTokens } from "../src/lib/token-storage";
 import { usePushRegistration } from "../src/lib/use-push-registration";
+
+// React Query only refetches stale data "on focus" when told what focus is.
+// On a phone that is the app coming back to the foreground: without this, a
+// banner the admin deleted stays on the home screen until the app is killed.
+if (Platform.OS !== "web") {
+  AppState.addEventListener("change", (state) => {
+    focusManager.setFocused(state === "active");
+  });
+}
 
 installAppFont();
 
