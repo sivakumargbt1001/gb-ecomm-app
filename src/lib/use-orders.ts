@@ -1,7 +1,8 @@
-import type { Cart, Order } from "@geekbase-labs/shared-types";
+import type { Order } from "@geekbase-labs/shared-types";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Alert } from "react-native";
 
-import { cancelOrder, getOrder, listOrders, payOrder, reorder } from "./order-api";
+import { getOrder, listOrders, payOrder, reorder } from "./order-api";
 import { payWithRazorpay } from "./payment";
 import { useSiteTheme } from "./site-theme-context";
 import { listOrderShipments } from "./shipping-api";
@@ -76,16 +77,18 @@ export function useBuyAgain() {
 
   return useMutation({
     mutationFn: (orderId: string) => reorder(orderId),
-    onSuccess: (cart: Cart) => queryClient.setQueryData(CART_KEY, cart),
+    onSuccess: ({ cart, skipped }) => {
+      queryClient.setQueryData(CART_KEY, cart);
+      const notice = skippedNotice(skipped);
+      if (notice) Alert.alert("Some items were not added", notice);
+    },
   });
 }
 
-export function useCancelOrder() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (orderId: string) => cancelOrder(orderId),
-    // The list and this order's own screen both read the old status.
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ORDERS_KEY }),
-  });
+// What a shopper is told when Buy again added some of an order but not all.
+export function skippedNotice(skipped: number): string | null {
+  if (skipped <= 0) return null;
+  return skipped === 1
+    ? "1 item from this order is no longer available, so it was not added."
+    : `${skipped} items from this order are no longer available, so they were not added.`;
 }

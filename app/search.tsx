@@ -259,8 +259,40 @@ function Results({
             void search.fetchNextPage();
           }
         }}
+        ListHeaderComponent={
+          search.correctedQuery ? (
+            <Text testID="search-corrected" className="text-sm text-neutral-500">
+              {`No results for "${search.query}". Showing results for `}
+              <Text className="font-semibold text-neutral-900">{`"${search.correctedQuery}"`}</Text>
+            </Text>
+          ) : null
+        }
         ListFooterComponent={
           search.isFetchingNextPage ? <ActivityIndicator className="my-4" /> : null
+        }
+        renderItem={({ item }) => <ProductCard product={item} className="flex-1" />}
+      />
+    );
+  }
+
+  // Nothing matched, but the backend offered near matches or best sellers.
+  if (state === "empty" && search.suggestions.length > 0) {
+    return (
+      <FlatList
+        testID="search-suggestions"
+        data={search.suggestions}
+        keyExtractor={(item) => item.id}
+        numColumns={2}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ gap: 16, padding: 16 }}
+        columnWrapperStyle={{ gap: 16 }}
+        ListHeaderComponent={
+          <View className="gap-3">
+            <Text testID="search-message" className="text-center text-neutral-500">
+              {`No products match "${search.query}".`}
+            </Text>
+            <Text className="text-lg font-semibold text-neutral-900">You might like</Text>
+          </View>
         }
         renderItem={({ item }) => <ProductCard product={item} className="flex-1" />}
       />

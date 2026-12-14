@@ -14,6 +14,7 @@ import { RewardsCard } from "../../src/components/account/rewards-card";
 import { formatPhone } from "@geekbase-labs/shared-types";
 import { canUseSourcingFor } from "../../src/lib/sourcing";
 import { fetchSiteSettings } from "../../src/lib/site-settings-api";
+import { useOwnerMe } from "../../src/lib/owner-api";
 import { SITE_SETTINGS_QUERY_KEY } from "../../src/lib/site-theme-context";
 
 // Account deletion is handled by support; Google Play wants the path reachable
@@ -97,9 +98,19 @@ const SOURCING_SECTION: (typeof SECTIONS)[number] = {
   icon: "storefront-outline",
 };
 
+// Only for product owners (matched by verified email on the server).
+const OWNER_SECTION: (typeof SECTIONS)[number] = {
+  label: "Owner dashboard",
+  hint: "Your products, sales and orders to ship",
+  href: "/account/owner",
+  testID: "account-owner",
+  icon: "stats-chart-outline",
+};
+
 export default function AccountScreen() {
   const user = useAuthStore((state) => state.user);
   const logout = useAuthStore((state) => state.logout);
+  const ownerMe = useOwnerMe();
 
   // "Sell on PimKart" shows only once the owner has opened seller sign-ups.
   const { data: settings } = useQuery({
@@ -162,7 +173,11 @@ export default function AccountScreen() {
       <RewardsCard />
 
       <View className="overflow-hidden rounded-2xl border border-neutral-100 bg-white shadow-sm">
-        {(canUseSourcingFor(user) ? [SOURCING_SECTION, ...SECTIONS] : SECTIONS).map((section, index) => (
+        {[
+          ...(ownerMe.data?.owner ? [OWNER_SECTION] : []),
+          ...(canUseSourcingFor(user) ? [SOURCING_SECTION] : []),
+          ...SECTIONS,
+        ].map((section, index) => (
           <Link key={section.testID} href={section.href} asChild>
             <Pressable
               testID={section.testID}

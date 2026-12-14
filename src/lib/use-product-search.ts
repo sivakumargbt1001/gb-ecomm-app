@@ -37,6 +37,8 @@ export function useProductSearch(rawQuery: string) {
     query,
     items: searchResultItems(search.data?.pages),
     total: search.data?.pages[0]?.total ?? 0,
+    correctedQuery: search.data?.pages[0]?.correctedQuery ?? null,
+    suggestions: search.data?.pages[0]?.suggestions ?? [],
     isLoading: search.isLoading,
     isError: search.isError,
     hasNextPage: search.hasNextPage,

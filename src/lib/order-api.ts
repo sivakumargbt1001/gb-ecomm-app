@@ -23,20 +23,12 @@ export async function payOrder(id: string): Promise<OrderPayment> {
 
 // Rebuilds a cart from a past order's line items, custom option values
 // included — the backend snapshots them onto the order at checkout.
-export async function reorder(id: string): Promise<Cart> {
-  const data = await apiFetch<{ cart: Cart }>(
+// `skipped` counts the lines that could not be added (no longer sold, size
+// gone, sold out); an older backend leaves it out, which reads as none.
+export async function reorder(id: string): Promise<{ cart: Cart; skipped: number }> {
+  const data = await apiFetch<{ cart: Cart; skipped?: number }>(
     `/api/orders/${encodeURIComponent(id)}/reorder`,
     { method: "POST" },
   );
-  return data.cart;
-}
-
-// The shopper cancels their own order, until it ships. A paid order comes back
-// cancelled with its refund marked as due.
-export async function cancelOrder(id: string): Promise<Order> {
-  const data = await apiFetch<{ order: Order }>(
-    `/api/orders/${encodeURIComponent(id)}/cancel`,
-    { method: "POST" },
-  );
-  return data.order;
+  return { cart: data.cart, skipped: data.skipped ?? 0 };
 }

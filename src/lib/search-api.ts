@@ -9,6 +9,11 @@ export type SearchResultPage = {
   pageSize: number;
   total: number;
   totalPages: number;
+  // The spelling the results are for when the shopper's own found nothing.
+  // Optional: a backend from before spelling correction sends neither.
+  correctedQuery?: string | null;
+  // When nothing matched: near matches, else best sellers. Not in `total`.
+  suggestions?: Product[];
 };
 
 export type SearchParams = { q: string; page: number };
@@ -30,6 +35,8 @@ function emptyPage(params: SearchParams): SearchResultPage {
     pageSize: 24,
     total: 0,
     totalPages: 0,
+    correctedQuery: null,
+    suggestions: [],
   };
 }
 

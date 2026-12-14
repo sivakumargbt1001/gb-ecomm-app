@@ -1,7 +1,11 @@
 import { apiFetch } from "../api-client";
-import { createReturn, listMyReturns } from "../return-api";
+import { filePart } from "../file-part";
+import { createReturn, getReturnSizes, listMyReturns, uploadReturnVideo } from "../return-api";
 
 jest.mock("../api-client");
+jest.mock("../file-part", () => ({
+  filePart: jest.fn((uri: string, name: string, type: string) => ({ uri, name, type })),
+}));
 
 const mockApiFetch = apiFetch as jest.MockedFunction<typeof apiFetch>;
 
@@ -42,5 +46,28 @@ describe("return-api", () => {
     await expect(
       createReturn({ orderId: "o", items: [], reason: "damaged", note: "" } as never),
     ).rejects.toThrow("7-day");
+  });
+
+  it("uploadReturnVideo sends the video with its order and returns the key", async () => {
+    mockApiFetch.mockResolvedValue({ videoKey: "returns/u/v.mp4" });
+
+    const key = await uploadReturnVideo("o-1", { uri: "file:///clip.mp4", name: "clip.mp4", mimeType: "video/mp4" });
+
+    expect(key).toBe("returns/u/v.mp4");
+    const [path, init] = mockApiFetch.mock.calls[0]!;
+    expect(path).toBe("/api/returns/video");
+    expect(init?.method).toBe("POST");
+    const form = init?.body as FormData;
+    expect(form.get("orderId")).toBe("o-1");
+    expect(form.has("file")).toBe(true);
+    expect(filePart).toHaveBeenCalledWith("file:///clip.mp4", "clip.mp4", "video/mp4");
+  });
+
+  it("getReturnSizes asks for the sizes of an order's lines", async () => {
+    const sizes = { items: [{ orderItemId: "i-1", sizes: [{ variantId: "v-2", name: "L", inStock: true }] }] };
+    mockApiFetch.mockResolvedValue(sizes);
+
+    expect(await getReturnSizes("o-1")).toEqual(sizes);
+    expect(mockApiFetch).toHaveBeenCalledWith("/api/returns/orders/o-1/sizes");
   });
 });

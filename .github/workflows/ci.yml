@@ -7,7 +7,10 @@ on:
     branches: [dev]
 
 jobs:
+  # Checks run on pull requests only. A push to dev builds nothing here (the
+  # app ships through EAS), so running the suite there only costs Actions time.
   test:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

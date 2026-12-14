@@ -1,5 +1,5 @@
 import { apiFetch } from "../api-client";
-import { cancelOrder, getOrder, listOrders, payOrder, reorder } from "../order-api";
+import { getOrder, listOrders, payOrder, reorder } from "../order-api";
 
 jest.mock("../api-client");
 
@@ -57,15 +57,21 @@ describe("order-api", () => {
   });
 
   it("reorder POSTs and returns the rebuilt cart", async () => {
-    mockApiFetch.mockResolvedValue({ cart: MOCK_CART });
+    mockApiFetch.mockResolvedValue({ cart: MOCK_CART, skipped: 2 });
 
-    const cart = await reorder(ORDER_ID);
+    const result = await reorder(ORDER_ID);
 
     expect(mockApiFetch).toHaveBeenCalledWith(
       `/api/orders/${ORDER_ID}/reorder`,
       { method: "POST" },
     );
-    expect(cart).toEqual(MOCK_CART);
+    expect(result).toEqual({ cart: MOCK_CART, skipped: 2 });
+  });
+
+  it("reorder reads a missing skipped count as none", async () => {
+    mockApiFetch.mockResolvedValue({ cart: MOCK_CART });
+
+    expect((await reorder(ORDER_ID)).skipped).toBe(0);
   });
 
   it("payOrder POSTs for the order's Razorpay handle", async () => {
@@ -78,21 +84,6 @@ describe("order-api", () => {
 
     expect(mockApiFetch).toHaveBeenCalledWith(`/api/orders/${ORDER_ID}/pay`, { method: "POST" });
     expect(result).toEqual(handle);
-  });
-
-  it("cancelOrder posts to the order's cancel route and unwraps the order", async () => {
-    mockApiFetch.mockResolvedValue({ order: { ...MOCK_ORDER, status: "cancelled" } });
-
-    const order = await cancelOrder(ORDER_ID);
-
-    expect(mockApiFetch).toHaveBeenCalledWith(`/api/orders/${ORDER_ID}/cancel`, { method: "POST" });
-    expect(order.status).toBe("cancelled");
-  });
-
-  it("cancelOrder surfaces the server's refusal", async () => {
-    mockApiFetch.mockRejectedValue(new Error("This order can no longer be cancelled."));
-
-    await expect(cancelOrder(ORDER_ID)).rejects.toThrow("no longer be cancelled");
   });
 
   it("propagates API failures instead of swallowing them", async () => {

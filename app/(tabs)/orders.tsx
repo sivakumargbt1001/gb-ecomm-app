@@ -150,7 +150,7 @@ export default function OrdersScreen() {
         icon="receipt-outline"
         title="Sign in to see your orders"
         message="Your order history and delivery tracking live here."
-        perks={["Track every parcel live", "Cancel, return or reorder in a tap"]}
+        perks={["Track every parcel live", "Return or reorder in a tap"]}
       />
     );
   }
