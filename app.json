@@ -3,7 +3,7 @@
     "name": "Pimkart",
     "description": "Online shopping site in India: Shop online for Fashion, Dresses, Gift items and More - Pimkart",
     "slug": "gb-ecomm-app",
-    "version": "1.0.0",
+    "version": "1.2",
     "scheme": "gbecomm",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
