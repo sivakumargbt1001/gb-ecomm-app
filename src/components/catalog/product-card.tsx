@@ -91,3 +91,26 @@ export function ProductCard({
     </View>
   );
 }
+
+// A card in a two-column FlatList. A lone card on the last row would stretch
+// across both columns into one oversized image, so it gets an empty partner
+// that holds the second column. FlatList puts whatever renderItem returns
+// straight into the row, so the fragment's two children share it like a pair.
+export function GridProductCard({
+  product,
+  index,
+  count,
+}: {
+  product: Product;
+  index: number;
+  count: number;
+}) {
+  const lone = count % 2 === 1 && index === count - 1;
+  if (!lone) return <ProductCard product={product} className="flex-1" />;
+  return (
+    <>
+      <ProductCard product={product} className="flex-1" />
+      <View className="flex-1" />
+    </>
+  );
+}

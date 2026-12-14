@@ -7,7 +7,7 @@ import {
 } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 
-import { ProductCard } from "../../src/components/catalog/product-card";
+import { GridProductCard } from "../../src/components/catalog/product-card";
 import { CategoryCircles } from "../../src/components/storefront/category-circles";
 import { DeliveryPicker } from "../../src/components/delivery/delivery-picker";
 import { SORTS } from "../../src/components/storefront/catalog-menu";
@@ -103,8 +103,12 @@ export default function CatalogScreen() {
               No products found.
             </Text>
           }
-          renderItem={({ item }) => (
-            <ProductCard product={item} className="flex-1" />
+          renderItem={({ item, index }) => (
+            <GridProductCard
+              product={item}
+              index={index}
+              count={productsQuery.data?.items.length ?? 0}
+            />
           )}
         />
       )}

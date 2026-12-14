@@ -11,7 +11,7 @@ import type { ProductSort } from "@geekbase-labs/shared-types";
 
 import { SORTS } from "../storefront/catalog-menu";
 import { fetchProducts, type CatalogQuery } from "../../lib/catalog-api";
-import { ProductCard } from "./product-card";
+import { GridProductCard } from "./product-card";
 
 // A grid of every product matching one filter — a brand, a store — with the
 // sort row the home grid has. The header is whatever the screen puts above
@@ -78,8 +78,12 @@ export function ProductGridScreen({
       ListEmptyComponent={
         <Text className="mt-16 text-center text-neutral-500">{emptyText}</Text>
       }
-      renderItem={({ item }) => (
-        <ProductCard product={item} className="flex-1" />
+      renderItem={({ item, index }) => (
+        <GridProductCard
+          product={item}
+          index={index}
+          count={productsQuery.data?.items.length ?? 0}
+        />
       )}
     />
   );

@@ -13,7 +13,7 @@ import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SEARCH_QUERY_MAX } from "@geekbase-labs/shared-types";
 
-import { ProductCard } from "../src/components/catalog/product-card";
+import { GridProductCard } from "../src/components/catalog/product-card";
 import {
   loadRecentSearches,
   pushRecentSearch,
@@ -270,7 +270,9 @@ function Results({
         ListFooterComponent={
           search.isFetchingNextPage ? <ActivityIndicator className="my-4" /> : null
         }
-        renderItem={({ item }) => <ProductCard product={item} className="flex-1" />}
+        renderItem={({ item, index }) => (
+          <GridProductCard product={item} index={index} count={search.items.length} />
+        )}
       />
     );
   }
@@ -294,7 +296,9 @@ function Results({
             <Text className="text-lg font-semibold text-neutral-900">You might like</Text>
           </View>
         }
-        renderItem={({ item }) => <ProductCard product={item} className="flex-1" />}
+        renderItem={({ item, index }) => (
+          <GridProductCard product={item} index={index} count={search.suggestions.length} />
+        )}
       />
     );
   }
