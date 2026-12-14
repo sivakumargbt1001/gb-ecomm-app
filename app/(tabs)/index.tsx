@@ -8,6 +8,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 
 import { ProductCard } from "../../src/components/catalog/product-card";
+import { CategoryCircles } from "../../src/components/storefront/category-circles";
 import { DeliveryPicker } from "../../src/components/delivery/delivery-picker";
 import { SORTS } from "../../src/components/storefront/catalog-menu";
 import { PickedForYou } from "../../src/components/storefront/picked-for-you";
@@ -100,6 +101,7 @@ export default function CatalogScreen() {
           numColumns={2}
           ListHeaderComponent={
             <>
+              {!categorySlug ? <CategoryCircles categories={categoriesQuery.data ?? []} /> : null}
               <PromoBannerRail />
               {narrowed === 0 && !categorySlug ? <PickedForYou /> : null}
             </>
