@@ -62,15 +62,7 @@ export function ProductCard({
             />
           </View>
           <View className="gap-1 px-3 pb-3 pt-2.5">
-            {product.brand ? (
-              <Text
-                numberOfLines={1}
-                className="text-sm font-semibold text-neutral-900"
-              >
-                {product.brand}
-              </Text>
-            ) : null}
-            <Text numberOfLines={1} className="text-[13px] text-neutral-500">
+            <Text numberOfLines={1} className="text-sm font-medium text-neutral-900">
               {product.name}
             </Text>
             <ColorSwatches product={product} />

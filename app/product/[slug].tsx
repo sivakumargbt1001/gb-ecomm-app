@@ -124,7 +124,6 @@ export default function ProductDetailScreen() {
   }
 
   const product = productQuery.data;
-  const brand = product.brand;
   const optionFields = optionFieldsQuery.data ?? [];
   const variants = product.variants;
   const withOptions = hasVariantOptions(variants, product.variantOptions);
@@ -237,19 +236,6 @@ export default function ProductDetailScreen() {
 
         <View className="gap-6 p-5">
           <View className="gap-1">
-            {brand ? (
-              <Pressable
-                testID="product-brand"
-                onPress={() => router.push(`/brand/${encodeURIComponent(brand)}`)}
-                accessibilityRole="link"
-                accessibilityLabel={`See every ${brand} product`}
-                className="self-start"
-              >
-                <Text className="text-xs uppercase tracking-wide text-neutral-500 underline">
-                  {brand}
-                </Text>
-              </Pressable>
-            ) : null}
             <View className="flex-row items-start justify-between gap-4">
               <Text className="flex-1 text-2xl font-semibold text-neutral-900">
                 {product.name}

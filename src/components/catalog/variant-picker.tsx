@@ -65,26 +65,26 @@ export function VariantPicker({
                     const next = variantForColor(variants, c, size);
                     if (next) onSelect(next.id);
                   }}
-                  className={`w-24 overflow-hidden rounded-lg border ${
+                  className={`w-20 overflow-hidden rounded-lg border ${
                     active ? "border-2 border-orange-500" : "border-neutral-300"
                   } ${summary.inStock ? "" : "opacity-60"}`}
                 >
-                  <View className="h-24 w-full items-center justify-center bg-neutral-100">
+                  <View className="h-20 w-full items-center justify-center bg-neutral-100">
                     {thumb ? (
                       <Image source={{ uri: thumb.url }} className="h-full w-full" resizeMode="cover" />
                     ) : (
                       <Text className="px-1 text-center text-xs text-neutral-700">{c}</Text>
                     )}
                   </View>
-                  <View className="border-t border-neutral-200 px-2 py-1.5">
-                    <Text className="text-sm text-neutral-900">{formatPaise(summary.priceInPaise)}</Text>
+                  <View className="border-t border-neutral-200 px-1.5 py-1">
+                    <Text className="text-xs text-neutral-900">{formatPaise(summary.priceInPaise)}</Text>
                     {off !== null && summary.mrpInPaise !== null ? (
-                      <Text className="text-xs text-neutral-500 line-through">
+                      <Text className="text-[11px] text-neutral-500 line-through">
                         {formatPaise(summary.mrpInPaise)}
                       </Text>
                     ) : null}
                     {!summary.inStock ? (
-                      <Text className="text-xs text-red-600">Out of stock</Text>
+                      <Text className="text-[11px] text-red-600">Out of stock</Text>
                     ) : null}
                   </View>
                 </Pressable>
