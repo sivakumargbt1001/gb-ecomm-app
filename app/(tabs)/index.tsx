@@ -32,8 +32,7 @@ export default function CatalogScreen() {
 
   const productsQuery = useCatalogProducts();
 
-  // The selected category's intro, the same words the website shows above
-  // its grid, so a shopper on either sees the same page.
+  // The selected category, for its name in the title row.
   const selectedCategory = categorySlug
     ? categoriesQuery.data?.find((category) => category.slug === categorySlug)
     : undefined;
@@ -72,16 +71,6 @@ export default function CatalogScreen() {
           {SORTS.find((option) => option.value === sort)?.label} ▾
         </Text>
       </Pressable>
-
-      {selectedCategory?.description ? (
-        <Text
-          testID="category-intro"
-          className="border-b border-neutral-100 px-4 py-3 text-sm leading-5 text-neutral-600"
-          numberOfLines={3}
-        >
-          {selectedCategory.description}
-        </Text>
-      ) : null}
 
       {productsQuery.isLoading ? (
         <View className="flex-1 items-center justify-center">
