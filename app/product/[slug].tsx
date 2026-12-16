@@ -232,7 +232,7 @@ export default function ProductDetailScreen() {
               current={product.name}
             />
           </View>
-          <ShareProductButton slug={product.slug} productName={product.name} />
+          <ShareProductButton code={product.code} productName={product.name} />
         </View>
         <ProductGallery key={color ?? ""} images={galleryImages} />
 

@@ -1,20 +1,11 @@
 import type { ProductOptionField, ProductVariant } from "@geekbase-labs/shared-types";
 
-import { quickAddBlock, stepIndex } from "../quick-add";
+import { quickAddBlock } from "../quick-add";
 
 function variant(id: string, stock: number): ProductVariant {
   return { id, stock } as unknown as ProductVariant;
 }
 const field = { id: "f1", label: "Name to engrave", required: true } as unknown as ProductOptionField;
-
-describe("card photo stepping", () => {
-  it("moves forward and back, wrapping at either end", () => {
-    expect(stepIndex(0, 1, 3)).toBe(1);
-    expect(stepIndex(2, 1, 3)).toBe(0);
-    expect(stepIndex(0, -1, 3)).toBe(2);
-    expect(stepIndex(0, 1, 0)).toBe(0);
-  });
-});
 
 describe("quick add", () => {
   it("adds straight away when a size is in stock and nothing needs typing", () => {

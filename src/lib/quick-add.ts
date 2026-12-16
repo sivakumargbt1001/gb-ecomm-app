@@ -1,14 +1,5 @@
 import type { Product, ProductOptionField, ProductVariant } from "@geekbase-labs/shared-types";
 
-// The most photos a listing card swipes through; the product screen has them all.
-export const MAX_CARD_IMAGES = 6;
-
-// The photo `by` steps from `index`, wrapping round at either end.
-export function stepIndex(index: number, by: number, count: number): number {
-  if (count <= 0) return 0;
-  return (((index + by) % count) + count) % count;
-}
-
 // Why the quick-add sheet cannot put this product in the cart straight away,
 // or null when it can. A product that asks for details the shopper types or
 // uploads (engraving text, a photo) is bought from its own screen, where

@@ -8,10 +8,11 @@ import { useAuthStore } from "../../lib/auth-store";
 
 const WEBSITE_URL = process.env.EXPO_PUBLIC_WEBSITE_URL ?? "https://pimkart.com";
 
-// Opens the phone's share sheet with the product's website link. Signed in,
+// Opens the phone's share sheet with the product's short website link
+// (/p/<code>, which redirects to the full page). Signed in,
 // the link carries the shopper's share code, so an order it leads to is
 // credited to them (see shared-types share.ts); a guest shares the plain link.
-export function ShareProductButton({ slug, productName }: { slug: string; productName: string }) {
+export function ShareProductButton({ code: productCode, productName }: { code: string; productName: string }) {
   const signedIn = useAuthStore((state) => state.status === "authenticated");
   const code = useQuery({
     queryKey: ["share-code"],
@@ -21,9 +22,9 @@ export function ShareProductButton({ slug, productName }: { slug: string; produc
   });
 
   const share = async () => {
-    // /products/:slug redirects to the product's full address and keeps ?sh=.
+    // /p/:code redirects to the product's full address and keeps ?sh=.
     const link = withShareCode(
-      `${WEBSITE_URL.replace(/\/$/, "")}/products/${encodeURIComponent(slug)}`,
+      `${WEBSITE_URL.replace(/\/$/, "")}/p/${encodeURIComponent(productCode)}`,
       signedIn ? code.data : null,
     );
     try {
