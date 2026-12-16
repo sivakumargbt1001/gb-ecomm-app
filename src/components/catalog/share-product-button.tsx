@@ -28,7 +28,9 @@ export function ShareProductButton({ code: productCode, productName }: { code: s
       signedIn ? code.data : null,
     );
     try {
-      await Share.share({ message: `${productName} on Pimkart: ${link}`, url: link, title: productName });
+      // Only the link: any text with it lands in a WhatsApp status too, and
+      // the preview card already shows the name and photo.
+      await Share.share({ message: link });
     } catch {
       // Closing the sheet is not an error.
     }
