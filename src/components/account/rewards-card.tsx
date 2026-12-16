@@ -20,6 +20,8 @@ const ORANGE = "#f96a0b";
 const STEP_ICONS: Record<RoadmapStep["key"], keyof typeof Ionicons.glyphMap> = {
   welcome: "sparkles-outline",
   profile: "person-outline",
+  app: "phone-portrait-outline",
+  purchase: "bag-handle-outline",
   share: "share-social-outline",
   goal: "trophy-outline",
 };

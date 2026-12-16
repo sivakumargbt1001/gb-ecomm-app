@@ -108,7 +108,7 @@ describe("cart-api", () => {
     });
   });
 
-  it("checkout sends POST and returns CheckoutResult", async () => {
+  it("checkout sends POST, marked as placed in the app, and returns CheckoutResult", async () => {
     const result = {
       order: { id: "o1" },
       razorpay: { orderId: "r1", amountInPaise: 1000, currency: "INR", keyId: "k1" },
@@ -130,7 +130,7 @@ describe("cart-api", () => {
 
     expect(mockApiFetch).toHaveBeenCalledWith("/api/cart/checkout", {
       method: "POST",
-      body: input,
+      body: { ...input, placedFrom: "app" },
       headers: { "X-Guest-Id": GUEST_ID },
     });
     expect(res).toEqual(result);

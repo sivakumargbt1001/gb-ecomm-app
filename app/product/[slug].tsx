@@ -18,6 +18,7 @@ import {
 import * as DocumentPicker from "expo-document-picker";
 
 import { OptionField } from "../../src/components/catalog/option-field";
+import { ProductUnavailable } from "../../src/components/catalog/product-unavailable";
 import { ProductGallery } from "../../src/components/catalog/product-gallery";
 import { VariantPicker } from "../../src/components/catalog/variant-picker";
 import { ProductRecommendations } from "../../src/components/catalog/product-recommendations";
@@ -117,9 +118,10 @@ export default function ProductDetailScreen() {
 
   if (productQuery.isError || !productQuery.data) {
     return (
-      <View className="flex-1 items-center justify-center bg-white px-6">
-        <Text className="text-center text-neutral-500">Product not found.</Text>
-      </View>
+      <>
+        <Stack.Screen options={{ headerShown: true, title: "" }} />
+        <ProductUnavailable slug={slug} />
+      </>
     );
   }
 

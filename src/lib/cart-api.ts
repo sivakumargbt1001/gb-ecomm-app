@@ -76,11 +76,13 @@ export async function mergeGuestCart(): Promise<Cart> {
   return data.cart;
 }
 
+// Every order from here is marked as placed in the app: its delivery pays the
+// first-app-order bonus when the store has one switched on.
 export async function checkout(input: CheckoutInput): Promise<CheckoutResult> {
   const headers = await guestHeaders();
   return apiFetch<CheckoutResult>("/api/cart/checkout", {
     method: "POST",
-    body: input,
+    body: { ...input, placedFrom: "app" } satisfies CheckoutInput,
     headers,
   });
 }

@@ -1,4 +1,6 @@
-import { Image, Pressable, Text, View } from "react-native";
+import { useState } from "react";
+import { Pressable, Text, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { Link } from "expo-router";
 import {
   discountPercent,
@@ -6,10 +8,13 @@ import {
   type Product,
 } from "@geekbase-labs/shared-types";
 
+import { CardImagePager } from "./card-image-pager";
 import { ColorSwatches } from "./color-swatches";
+import { QuickAddSheet } from "./quick-add-sheet";
 import { ProductCardRatingPill } from "../reviews/product-rating";
 import { WishlistHeart } from "../wishlist/wishlist-heart";
 import { formatPaise, totalStock } from "../../lib/catalog-api";
+import { MAX_CARD_IMAGES, stepIndex } from "../../lib/quick-add";
 
 // Extracted from the catalog tab so the recommendations row renders the same
 // card. `className` carries only the caller's layout — the grid stretches its
@@ -22,7 +27,10 @@ export function ProductCard({
   className?: string;
 }) {
   const stock = totalStock(product);
-  const cover = product.images[0];
+  const soldOut = stock !== null && stock <= 0;
+  const photos = product.images.slice(0, MAX_CARD_IMAGES);
+  const [photo, setPhoto] = useState(0);
+  const [quickAdd, setQuickAdd] = useState(false);
   // The same SKU the product screen opens on, so the card's price and struck
   // M.R.P. match what the shopper sees after tapping through.
   const opening = initialVariant(product.variants);
@@ -45,17 +53,7 @@ export function ProductCard({
       <Link push href={`/product/${product.slug}`} asChild>
         <Pressable>
           <View className="bg-neutral-100" style={{ aspectRatio: 3 / 4 }}>
-            {cover ? (
-              <Image
-                source={{ uri: cover.url }}
-                className="h-full w-full"
-                resizeMode="cover"
-              />
-            ) : (
-              <View className="h-full w-full items-center justify-center">
-                <Text className="text-xs text-neutral-400">No image</Text>
-              </View>
-            )}
+            <CardImagePager images={photos} index={photo} onIndexChange={setPhoto} />
             <ProductCardRatingPill
               rating={product.rating}
               className="absolute bottom-2 left-2"
@@ -82,12 +80,60 @@ export function ProductCard({
                 </>
               ) : null}
             </View>
-            {stock !== null && stock <= 0 ? (
+            {soldOut ? (
               <Text className="text-xs text-red-500">Sold out</Text>
             ) : null}
           </View>
         </Pressable>
       </Link>
+      {/* Over the photo, siblings of the Link like the heart: the arrows step
+          through the photos (a swipe does too) and the bag opens the quick
+          add sheet, neither opening the product. */}
+      <View
+        pointerEvents="box-none"
+        className="absolute left-0 right-0 top-0 z-10"
+        style={{ aspectRatio: 3 / 4 }}
+      >
+        {photos.length > 1 ? (
+          <>
+            <Pressable
+              testID="card-image-prev"
+              accessibilityRole="button"
+              accessibilityLabel={`Previous photo of ${product.name}`}
+              onPress={() => setPhoto((i) => stepIndex(i, -1, photos.length))}
+              hitSlop={6}
+              className="absolute left-0 top-1/2 -mt-4 h-8 w-7 items-center justify-center bg-white/80"
+            >
+              <Ionicons name="chevron-back" size={16} color="#171717" />
+            </Pressable>
+            <Pressable
+              testID="card-image-next"
+              accessibilityRole="button"
+              accessibilityLabel={`Next photo of ${product.name}`}
+              onPress={() => setPhoto((i) => stepIndex(i, 1, photos.length))}
+              hitSlop={6}
+              className="absolute right-0 top-1/2 -mt-4 h-8 w-7 items-center justify-center bg-white/80"
+            >
+              <Ionicons name="chevron-forward" size={16} color="#171717" />
+            </Pressable>
+          </>
+        ) : null}
+        {!soldOut ? (
+          <Pressable
+            testID="quick-add"
+            accessibilityRole="button"
+            accessibilityLabel={`Add ${product.name} to cart`}
+            onPress={() => setQuickAdd(true)}
+            hitSlop={6}
+            className="absolute bottom-2 right-2 h-8 w-8 items-center justify-center rounded-full border border-neutral-200 bg-white/90"
+          >
+            <Ionicons name="bag-outline" size={16} color="#171717" />
+          </Pressable>
+        ) : null}
+      </View>
+      {quickAdd ? (
+        <QuickAddSheet product={product} visible onClose={() => setQuickAdd(false)} />
+      ) : null}
     </View>
   );
 }

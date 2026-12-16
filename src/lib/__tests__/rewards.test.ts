@@ -22,6 +22,8 @@ function rewards(overrides: Partial<RewardsStatus> = {}): RewardsStatus {
     welcome: { points: 10, claimed: true },
     profile: { points: 10, claimed: false, missing: ["dateOfBirth", "address"] },
     shareRewardPoints: 5,
+    appOrder: { points: 0, claimed: false },
+    purchaseRewardPoints: 0,
     ...overrides,
   };
 }
@@ -43,6 +45,15 @@ const user: User = {
 };
 
 describe("rewardRows", () => {
+  it("lists the points every completed order earns, never done", () => {
+    const row = rewardRows(rewards({ purchaseRewardPoints: 5 })).find((r) => r.key === "purchase");
+    expect(row).toMatchObject({ title: "Every order", points: 5, done: false });
+    expect(row?.detail).toMatch(/return window/);
+    expect(rewardRows(rewards()).some((r) => r.key === "purchase")).toBe(false);
+    const step = roadmapSteps(rewards({ purchaseRewardPoints: 5 })).find((s) => s.key === "purchase");
+    expect(step?.cta).toEqual({ label: "Shop now", href: "/" });
+  });
+
   it("lists each bonus that is on, with what the profile still needs", () => {
     const rows = rewardRows(rewards());
     expect(rows.map((row) => row.key)).toEqual(["welcome", "profile", "share"]);
@@ -146,6 +157,27 @@ describe("roadmapSteps", () => {
       status: "done",
       detail: "Your points are ready to use at checkout",
     });
+  });
+});
+
+describe("first app order bonus", () => {
+  it("is a step while it is on, and done once paid", () => {
+    const open = roadmapSteps(
+      rewards({ profile: { points: 10, claimed: true, missing: [] }, appOrder: { points: 15, claimed: false } }),
+    );
+    expect(open.map((s) => s.key)).toEqual(["welcome", "profile", "app", "share", "goal"]);
+    expect(open.find((s) => s.key === "app")).toMatchObject({
+      points: 15,
+      status: "current",
+      cta: { label: "Shop now", href: "/" },
+    });
+
+    const paid = roadmapSteps(rewards({ appOrder: { points: 15, claimed: true } }));
+    expect(paid.find((s) => s.key === "app")).toMatchObject({ status: "done", cta: null });
+  });
+
+  it("is left out while it is off", () => {
+    expect(rewardRows(rewards()).map((r) => r.key)).not.toContain("app");
   });
 });
 

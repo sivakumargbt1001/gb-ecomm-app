@@ -21,7 +21,7 @@ export function pointRateText(pointValueInPaise: number): string {
 }
 
 export type RewardRow = {
-  key: "welcome" | "profile" | "share";
+  key: "welcome" | "profile" | "app" | "share" | "purchase";
   title: string;
   points: number;
   done: boolean;
@@ -32,7 +32,7 @@ export type RewardRow = {
 export function rewardRows(rewards: RewardsStatus): RewardRow[] {
   const rows: RewardRow[] = [];
   const verifyText = "Verify your email or mobile number to get it";
-  const { welcome, profile, shareRewardPoints } = rewards;
+  const { welcome, profile, appOrder, shareRewardPoints, purchaseRewardPoints = 0 } = rewards;
 
   if (welcome.points > 0) {
     rows.push({
@@ -54,6 +54,26 @@ export function rewardRows(rewards: RewardsStatus): RewardRow[] {
         : profile.missing.length > 0
           ? `Still needed: ${missingFieldsText(profile.missing)}`
           : verifyText,
+    });
+  }
+  if (appOrder.points > 0) {
+    rows.push({
+      key: "app",
+      title: "First order on the app",
+      points: appOrder.points,
+      done: appOrder.claimed,
+      detail: appOrder.claimed
+        ? "Added to your points"
+        : "Paid when your first order placed in this app is delivered",
+    });
+  }
+  if (purchaseRewardPoints > 0) {
+    rows.push({
+      key: "purchase",
+      title: "Every order",
+      points: purchaseRewardPoints,
+      done: false,
+      detail: "Added once an order is delivered and its return window has closed",
     });
   }
   if (shareRewardPoints > 0) {
@@ -112,7 +132,9 @@ export function roadmapSteps(rewards: RewardsStatus): RoadmapStep[] {
                   ? "/account/addresses"
                   : "/account/profile",
             }
-          : { label: "Start sharing", href: "/" },
+          : row.key === "app" || row.key === "purchase"
+            ? { label: "Shop now", href: "/" }
+            : { label: "Start sharing", href: "/" },
   }));
   steps.push({
     key: "goal",
